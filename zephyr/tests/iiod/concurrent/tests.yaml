@@ -1,21 +1,38 @@
 # Copyright (c) 2026 Analog Devices, Inc.
 # SPDX-License-Identifier: MIT
 
+common:
+  tags:
+    - libiio
+    - iiod
+  extra_args:
+    - SNIPPET=iiod-network
+  # Needs the host network stack to open several sockets to the DUT.
+  platform_allow:
+    - native_sim
+  integration_platforms:
+    - native_sim
+  harness: pytest
+  timeout: 180
+
+# Each scenario has its own port, so twister can run them in parallel.
 tests:
   libiio.iiod.concurrent:
-    tags:
-      - libiio
-      - iiod
-    extra_args:
-      - SNIPPET=iiod-network
     extra_configs:
       - CONFIG_LIBIIO_IIOD_NETWORK_PORT=30441
-    # Needs the host network stack to open several sockets to the DUT.
-    platform_allow:
-      - native_sim
-    integration_platforms:
-      - native_sim
-    harness: pytest
-    timeout: 180
     harness_config:
       pytest_dut_scope: session
+      pytest_root:
+        - pytest/test_concurrent.py
+
+  libiio.iiod.concurrent.stream:
+    tags: streaming
+    extra_args:
+      - EXTRA_DTC_OVERLAY_FILE=../../common/emul/stream-emul.overlay
+      - EXTRA_CONF_FILE=stream.conf;../../common/emul/stream-emul.conf
+    extra_configs:
+      - CONFIG_LIBIIO_IIOD_NETWORK_PORT=30451
+    harness_config:
+      pytest_dut_scope: session
+      pytest_root:
+        - pytest/test_stream.py
