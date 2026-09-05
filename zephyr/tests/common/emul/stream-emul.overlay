@@ -1,0 +1,76 @@
+/*
+ * Copyright (c) 2026 Analog Devices, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ * Two streaming devices, for two buffers at once, each streaming the
+ * generator's ramp.
+ */
+
+#include <dt-bindings/iio/sensor-channels.h>
+#include <dt-bindings/iio/sensor-triggers.h>
+
+/ {
+	iio-context {
+		iio-sensors {
+			stream-emul-0 {
+				compatible = "iio,sensor";
+				sensor-device = <&stream_emul_0>;
+				sensor-channels = <
+					IIO_SENSOR_CHAN_ACCEL_X
+					IIO_SENSOR_CHAN_ACCEL_Y
+					IIO_SENSOR_CHAN_ACCEL_Z
+				>;
+				stream-triggers = <IIO_SENSOR_TRIG_FIFO_WATERMARK>;
+				buffer-name = "buffer0";
+				io-name = "stream-emul-0";
+				buffer-block-count = <2>;
+				buffer-block-size-max = <256>;
+			};
+
+			stream-emul-1 {
+				compatible = "iio,sensor";
+				sensor-device = <&stream_emul_1>;
+				sensor-channels = <
+					IIO_SENSOR_CHAN_ACCEL_X
+					IIO_SENSOR_CHAN_ACCEL_Y
+					IIO_SENSOR_CHAN_ACCEL_Z
+				>;
+				stream-triggers = <IIO_SENSOR_TRIG_FIFO_WATERMARK>;
+				buffer-name = "buffer0";
+				io-name = "stream-emul-1";
+				buffer-block-count = <2>;
+				buffer-block-size-max = <256>;
+			};
+		};
+	};
+
+	stream-generator {
+		compatible = "iio,sensor-emul-generator";
+		sensors = <&stream_emul_0>, <&stream_emul_1>;
+		sensor-channels = <
+			IIO_SENSOR_CHAN_ACCEL_X
+			IIO_SENSOR_CHAN_ACCEL_Y
+			IIO_SENSOR_CHAN_ACCEL_Z
+		>;
+	};
+
+	/* 100 Hz at a watermark of 4: one capture every 40 ms */
+	stream_emul_0: sensor-stream-emul-0 {
+		compatible = "zephyr,generic-emul-sensor";
+		status = "okay";
+		sampling-frequency = <100>;
+		fifo-watermark = <4>;
+		fifo-depth = <4>;
+	};
+
+	stream_emul_1: sensor-stream-emul-1 {
+		compatible = "zephyr,generic-emul-sensor";
+		status = "okay";
+		sampling-frequency = <100>;
+		fifo-watermark = <4>;
+		fifo-depth = <4>;
+	};
+};
