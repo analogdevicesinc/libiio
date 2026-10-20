@@ -67,6 +67,15 @@ tests:
     integration_platforms:
       - apard32690/max32690/m4
 
+  sample.iiod.one_bit_adc_dac_apard32690.console:
+    extra_args:
+      - SNIPPET=iiod-console
+      - EXTRA_DTC_OVERLAY_FILE=one-bit-adc-dac-apard32690.overlay
+    platform_allow:
+      - apard32690/max32690/m4
+    integration_platforms:
+      - apard32690/max32690/m4
+
   sample.iiod.lsmspg:
     depends_on:
       - feather_spi
