@@ -7,10 +7,12 @@ set(LIBIIO_TESTS_EMUL ${CMAKE_CURRENT_LIST_DIR}/../../common/emul)
 list(APPEND EXTRA_DTC_OVERLAY_FILE
   ${LIBIIO_TESTS_EMUL}/adc-emul.overlay
   ${LIBIIO_TESTS_EMUL}/sensor-emul.overlay
+  ${LIBIIO_TESTS_EMUL}/one-bit-adc-dac-emul.overlay
 )
 list(APPEND EXTRA_CONF_FILE
   ${LIBIIO_TESTS_EMUL}/adc-emul.conf
   ${LIBIIO_TESTS_EMUL}/sensor-emul.conf
+  ${LIBIIO_TESTS_EMUL}/one-bit-adc-dac-emul.conf
 )
 
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
