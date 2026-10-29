@@ -1,3 +1,7 @@
+# Copyright (c) 2026 Analog Devices, Inc.
+#
+# SPDX-License-Identifier: MIT
+
 name: Linux Builds
 
 on:
@@ -19,12 +23,15 @@ jobs:
           - image: ubuntu:22.04
             artifact-name: Linux-Ubuntu-22.04
             deb: true
+            distro-version: +Ubuntu22
           - image: ubuntu:24.04
             artifact-name: Linux-Ubuntu-24.04
             deb: true
+            distro-version: +Ubuntu24
           - image: ubuntu:26.04
             artifact-name: Linux-Ubuntu-26.04
             deb: true
+            distro-version: +Ubuntu26
           - image: fedora:42
             artifact-name: Linux-Fedora-42
           - image: fedora:44
@@ -32,15 +39,23 @@ jobs:
           - image: debian:bookworm
             artifact-name: Linux-Debian-12
             deb: true
+            distro-version: +Debian12
           - image: debian:trixie
             artifact-name: Linux-Debian-13
             deb: true
+            distro-version: +Debian13
+          # - image: debian:forky
+          #   artifact-name: Linux-Debian-14
+          #   deb: true
+          #   distro-version: +Debian14
           - image: opensuse/leap:15.6
             artifact-name: Linux-openSUSE-15.6
           - image: opensuse/leap:16.0
             artifact-name: Linux-openSUSE-16.0
     container:
       image: ${{ matrix.image }}
+    env:
+      DEBIAN_FRONTEND: noninteractive
     steps:
       - name: Install dependencies
         run: |
@@ -77,7 +92,7 @@ jobs:
           git clone --depth 1 https://github.com/pcercuei/libini.git
           cd libini && mkdir build && cd build && cmake .. && make && make install && ldconfig
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
 
@@ -101,11 +116,19 @@ jobs:
           version=$(grep -oP '(?<=VERSION )[0-9]+\.[0-9]+\.[0-9]+' CMakeLists.txt)
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
-      - uses: analogdevicesinc/shared-actions/deb-generator-action@main
+      - uses: analogdevicesinc/shared-actions/deb-generator-action@242aa00e8eed98e2bd0ee663a9a0597ebec69d89
         if: matrix.deb
         id: deb
         with:
           version: ${{ steps.version.outputs.version }}
+          version-suffix: ${{ matrix.distro-version }}
+          ignore-path: |
+            build
+
+      # Cloudsmith apt target (distro/codename) of this container, used by push-cloudsmith
+      - name: Record Cloudsmith deb target
+        if: matrix.deb
+        run: (. /etc/os-release; echo "${ID:?}/${VERSION_CODENAME:?}") > "${{ steps.deb.outputs.artifact-dir }}/cloudsmith-deb-target"
 
       - name: Build with Examples
         if: matrix.artifact-name == 'Linux-Ubuntu-24.04'
@@ -125,7 +148,7 @@ jobs:
 
       - name: Upload artifacts
         if: "!matrix.deb"
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.artifact-name }}
           path: |
@@ -134,7 +157,7 @@ jobs:
 
       - name: Upload artifacts
         if: matrix.deb
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.artifact-name }}
           path: |

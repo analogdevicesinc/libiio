@@ -28,5 +28,6 @@ $issFile = "$env:BUILD_ARTIFACTSTAGINGDIRECTORY\Windows-VS-2022-x64\libiio.iss"
 
 iscc $issFile
 
-Get-ChildItem $env:BUILD_ARTIFACTSTAGINGDIRECTORY -Force -Recurse | Remove-Item -Force -Recurse
+# shortcut: leftover locked files are ignored, only the setup exe is copied below
+Get-ChildItem $env:BUILD_ARTIFACTSTAGINGDIRECTORY -Force -Recurse | Remove-Item -Force -Recurse -ErrorAction SilentlyContinue
 cp C:\libiio-setup.exe $env:BUILD_ARTIFACTSTAGINGDIRECTORY
