@@ -5,10 +5,14 @@
  */
 
 #include <dt-bindings/iio/sensor-channels.h>
+#include <dt-bindings/iio/sensor-triggers.h>
 
 / {
 	iio-context {
-		/* Decodes only SENSOR_CHAN_ACCEL_XYZ, exercising the per-axis fallback */
+		/*
+		 * Decodes only SENSOR_CHAN_ACCEL_XYZ, exercising the per-axis
+		 * fallback. No stream-triggers, so it uses one-shot captures.
+		 */
 		iio-sensors {
 			xyz-only {
 				compatible = "iio,sensor";
@@ -22,11 +26,81 @@
 				buffer-block-count = <2>;
 				buffer-block-size-max = <256>;
 			};
+
+			/*
+			 * Paced multishot capture, decoded only as
+			 * SENSOR_CHAN_ACCEL_XYZ.
+			 */
+			stream-emul-paced {
+				compatible = "iio,sensor";
+				sensor-device = <&paced_xyz_only>;
+				sensor-channels = <
+					IIO_SENSOR_CHAN_ACCEL_X
+					IIO_SENSOR_CHAN_ACCEL_Y
+					IIO_SENSOR_CHAN_ACCEL_Z
+				>;
+				stream-triggers = <IIO_SENSOR_TRIG_FIFO_WATERMARK>;
+				io-name = "stream-emul-paced";
+				buffer-block-count = <2>;
+				buffer-block-size-max = <256>;
+				rtio-block-count = <8>;
+				rtio-block-size = <256>;
+			};
+
+			/* A 4 ms mempool: shorter than a 5 ms poll */
+			stream-emul-fast {
+				compatible = "iio,sensor";
+				sensor-device = <&stream_emul_fast>;
+				sensor-channels = <
+					IIO_SENSOR_CHAN_ACCEL_X
+					IIO_SENSOR_CHAN_ACCEL_Y
+					IIO_SENSOR_CHAN_ACCEL_Z
+				>;
+				stream-triggers = <IIO_SENSOR_TRIG_FIFO_WATERMARK>;
+				io-name = "stream-emul-fast";
+				buffer-block-count = <2>;
+				buffer-block-size-max = <640>;
+				rtio-block-count = <2>;
+				rtio-block-size = <128>;
+			};
 		};
 	};
 
 	xyz_only_accel: xyz-only-accel {
 		compatible = "vnd,xyz-only-accel";
 		status = "okay";
+	};
+
+	stream-generator {
+		compatible = "iio,sensor-emul-generator";
+		sensors = <&stream_emul_paced>, <&stream_emul_fast>;
+		sensor-channels = <
+			IIO_SENSOR_CHAN_ACCEL_X
+			IIO_SENSOR_CHAN_ACCEL_Y
+			IIO_SENSOR_CHAN_ACCEL_Z
+		>;
+	};
+
+	/* A watermark of 3 does not divide the 8-sample block */
+	stream_emul_paced: sensor-stream-emul-paced {
+		compatible = "zephyr,generic-emul-sensor";
+		status = "okay";
+		sampling-frequency = <100>;
+		fifo-watermark = <3>;
+		fifo-depth = <4>;
+	};
+
+	paced_xyz_only: paced-xyz-only {
+		compatible = "vnd,xyz-only-stream";
+		status = "okay";
+		sensor = <&stream_emul_paced>;
+	};
+
+	stream_emul_fast: sensor-stream-emul-fast {
+		compatible = "zephyr,generic-emul-sensor";
+		status = "okay";
+		sampling-frequency = <500>;
+		fifo-watermark = <1>;
+		fifo-depth = <4>;
 	};
 };

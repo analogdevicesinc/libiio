@@ -1,0 +1,16 @@
+# Copyright (c) 2026 Analog Devices, Inc.
+# SPDX-License-Identifier: MIT
+
+description: |
+  Test-only wrapper around a streaming sensor whose decoder answers for
+  SENSOR_CHAN_ACCEL_XYZ and nothing else, and whose decode can be held.
+
+compatible: "vnd,xyz-only-stream"
+
+include: sensor-device.yaml
+
+properties:
+  sensor:
+    type: phandle
+    required: true
+    description: The sensor that captures and decodes.
