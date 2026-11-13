@@ -8,27 +8,35 @@
 #include <zephyr/ztest.h>
 #include <zephyr/device.h>
 #include <zephyr/devicetree.h>
+#include <zephyr/drivers/emul.h>
+#include <zephyr/drivers/sensor/generic_emul.h>
 #include <zephyr/sys/byteorder.h>
 #include <errno.h>
 #include <iio/iio.h>
 #include <iio/iio-backend.h>
 #include <iio_device.h>
 #include <iio_stream.h>
+#include <sensor_emul_generator.h>
 
 #include "xyz_only_accel.h"
+#include "xyz_only_stream.h"
 
 DEFINE_FFF_GLOBALS;
 
-#define XYZ_IIO_NODE DT_PATH(iio_context, iio_sensors, xyz_only)
+#define XYZ_IIO_NODE   DT_PATH(iio_context, iio_sensors, xyz_only)
+#define PACED_IIO_NODE DT_PATH(iio_context, iio_sensors, stream_emul_paced)
+#define FAST_IIO_NODE  DT_PATH(iio_context, iio_sensors, stream_emul_fast)
 
 static const struct device *xyz_iio_dev = DEVICE_DT_GET(XYZ_IIO_NODE);
+static const struct device *paced_iio_dev = DEVICE_DT_GET(PACED_IIO_NODE);
+static const struct device *fast_iio_dev = DEVICE_DT_GET(FAST_IIO_NODE);
 
 static const char *const axes[] = { "accel_x", "accel_y", "accel_z" };
 
 /* Checked before each test, since ztest does not fail a test from its after phase. */
 static void pools_drained(const struct ztest_unit_test *test, void *data)
 {
-	const struct device *devs[] = { xyz_iio_dev };
+	const struct device *devs[] = { xyz_iio_dev, paced_iio_dev, fast_iio_dev };
 
 	ARG_UNUSED(data);
 
@@ -234,6 +242,36 @@ ZTEST(libiio_stream_pool, test_an_oversized_block_is_refused)
 
 	pool.block = iio_buffer_stream_create_block(pool.stream, XYZ_BLOCK_SIZE_MAX + 1);
 	zassert_equal(iio_err(pool.block), -ENOMEM, "got %d", iio_err(pool.block));
+}
+
+BUILD_ASSERT(CONFIG_LIBIIO_BUFFER_COUNT == 2, "test opens one buffer more than the budget");
+
+ZTEST(libiio_stream_pool, test_open_buffers_are_bounded)
+{
+	const struct device *others[] = { paced_iio_dev, fast_iio_dev };
+	struct iio_channels_mask *masks[ARRAY_SIZE(others)];
+	struct iio_buffer_stream *streams[ARRAY_SIZE(others)];
+
+	pool.stream = iio_buffer_open(pool.buffer, pool.mask);
+	zassert_equal(iio_err(pool.stream), 0, "first open: %d", iio_err(pool.stream));
+
+	ARRAY_FOR_EACH(others, i) {
+		const struct iio_device *dev = find_iio_dev(pool.ctx, others[i]);
+
+		masks[i] = iio_create_channels_mask(iio_device_get_channels_count(dev));
+		iio_channel_enable(iio_device_find_channel(dev, "accel_x", false), masks[i]);
+		streams[i] = iio_buffer_open(iio_device_get_buffer(dev, 0), masks[i]);
+	}
+
+	zassert_equal(iio_err(streams[0]), 0, "second open: %d", iio_err(streams[0]));
+	zassert_equal(iio_err(streams[1]), -ENOMEM, "third open: %d", iio_err(streams[1]));
+
+	ARRAY_FOR_EACH(others, i) {
+		if (!iio_err(streams[i])) {
+			iio_buffer_close(streams[i]);
+		}
+		iio_channels_mask_destroy(masks[i]);
+	}
 }
 
 ZTEST_SUITE(libiio_stream_pool, NULL, pool_setup, NULL, pool_after, pool_teardown);
@@ -688,4 +726,361 @@ ZTEST(libiio_stream_capture, test_missing_capture_times_out)
 	zassert_equal(iio_block_dequeue(cap.block, false), -ETIMEDOUT);
 }
 
+ZTEST(libiio_stream_capture, test_a_device_without_a_trigger_refuses_to_arm)
+{
+	rtio_sqe_handle_t handle = RTIO_SQE_HANDLE_INVALID;
+
+	zassert_equal(iio_device_arm_stream(xyz_iio_dev, &handle), -ENOSYS,
+		      "a device with no stream-triggers claimed it could pace a capture");
+	zassert_equal(handle, RTIO_SQE_HANDLE_INVALID, "a refused arm handed back a submission");
+}
+
 ZTEST_SUITE(libiio_stream_capture, NULL, cap_setup, cap_before, cap_after, cap_teardown);
+
+/*
+ * Multishot capture. The emul's values encode the absolute sample index, so
+ * assertions check the ramp rather than a count.
+ */
+
+#define PACED_NODE      DT_NODELABEL(stream_emul_paced)
+#define PACED_FREQ      DT_PROP(PACED_NODE, sampling_frequency)
+#define PACED_WATERMARK DT_PROP(PACED_NODE, fifo_watermark)
+#define PACED_PERIOD_MS (MSEC_PER_SEC / PACED_FREQ)
+#define PACED_SAMPLES   8
+
+/* Long enough to overflow the RTIO mempool several times */
+#define PACED_STALL_MS                                                                     \
+	(4 * DT_PROP(PACED_IIO_NODE, rtio_block_count) * PACED_WATERMARK * PACED_PERIOD_MS)
+
+BUILD_ASSERT(PACED_FREQ == 100, "test expects sampling-frequency = 100");
+BUILD_ASSERT(PACED_WATERMARK == 3, "test expects fifo-watermark = 3");
+BUILD_ASSERT(CONFIG_SYS_CLOCK_TICKS_PER_SEC % PACED_FREQ == 0,
+	     "sampling-frequency is not an exact number of kernel ticks");
+/* Captures must straddle blocks to catch a dropped remainder */
+BUILD_ASSERT(PACED_SAMPLES % PACED_WATERMARK != 0);
+/* A stall must lose less than half the ramp, or the gap wraps */
+BUILD_ASSERT(PACED_STALL_MS / PACED_PERIOD_MS < SENSOR_EMUL_RAMP_MODULO / 2);
+
+static const struct emul *paced_sensor = EMUL_DT_GET(PACED_NODE);
+static struct fixture paced;
+
+static void *paced_setup(void)
+{
+	fixture_setup(&paced, paced_iio_dev);
+
+	return NULL;
+}
+
+static void paced_teardown(void *unused)
+{
+	ARG_UNUSED(unused);
+
+	fixture_teardown(&paced);
+}
+
+static void paced_after(void *unused)
+{
+	ARG_UNUSED(unused);
+
+	xyz_only_stream_set_decode_gate(NULL, NULL);
+	fixture_close(&paced);
+}
+
+/* Open a stream with one block, enqueued and started. */
+static void paced_open(void)
+{
+	fixture_open(&paced, PACED_SAMPLES);
+
+	zassert_ok(iio_block_enqueue(paced.block, 0, false), "enqueue");
+	zassert_ok(iio_buffer_stream_start(paced.stream), "stream_start");
+}
+
+/* Refill the block; returns the uptime at which it came back. */
+static int64_t paced_fill(void)
+{
+	int ret;
+
+	zassert_ok(iio_block_enqueue(paced.block, 0, false), "re-enqueue");
+
+	ret = iio_block_dequeue(paced.block, false);
+	zassert_ok(ret, "dequeue: %d", ret);
+
+	return k_uptime_get();
+}
+
+/* Readings are (axis * MODULO + index) * STEP */
+#define PACED_AXIS_STEP (SENSOR_EMUL_RAMP_MODULO * SENSOR_EMUL_RAMP_MILLI_STEP)
+
+/* The ramp index of one sample, checking its axis too. */
+static uint32_t paced_seq_of(unsigned int sample, unsigned int axis)
+{
+	const uint8_t *at = (const uint8_t *)iio_block_first(paced.block, paced.chan[axis]) +
+			    sample * paced.sample_size;
+	int32_t reading = (int32_t)sys_get_le32(at);
+
+	zassert_true(reading >= 0, "sample %u of the %u axis read %d", sample, axis, reading);
+	zassert_equal((uint32_t)reading / PACED_AXIS_STEP, axis,
+		      "sample %u of the %u axis carries axis %u", sample, axis,
+		      (uint32_t)reading / PACED_AXIS_STEP);
+	zassert_equal((uint32_t)reading % SENSOR_EMUL_RAMP_MILLI_STEP, 0,
+		      "sample %u of the %u axis read %d, not a whole ramp step", sample, axis,
+		      reading);
+
+	return ((uint32_t)reading % PACED_AXIS_STEP) / SENSOR_EMUL_RAMP_MILLI_STEP;
+}
+
+/* Refill @p blocks times; returns how many ramp samples went missing. */
+static uint32_t paced_count_gaps(unsigned int blocks, uint32_t *expect)
+{
+	uint32_t gaps = 0;
+
+	for (unsigned int block = 0; block < blocks; block++) {
+		(void)paced_fill();
+
+		for (unsigned int sample = 0; sample < PACED_SAMPLES; sample++) {
+			uint32_t got = paced_seq_of(sample, 0);
+			uint32_t gap = (got - *expect) % SENSOR_EMUL_RAMP_MODULO;
+
+			zassert_true(gap < SENSOR_EMUL_RAMP_MODULO / 2U,
+				     "block %u sample %u went backwards, to index %u from %u",
+				     block, sample, got, *expect);
+
+			gaps += gap;
+			*expect = (got + 1U) % SENSOR_EMUL_RAMP_MODULO;
+		}
+	}
+
+	return gaps;
+}
+
+ZTEST(libiio_stream_multishot, test_the_ramp_is_contiguous_across_blocks)
+{
+	uint32_t expect;
+
+	paced_open();
+	zassert_ok(iio_block_dequeue(paced.block, false), "first dequeue");
+
+	expect = paced_seq_of(0, 0);
+
+	for (unsigned int block = 0; block < 4; block++) {
+		if (block > 0) {
+			(void)paced_fill();
+		}
+
+		for (unsigned int sample = 0; sample < PACED_SAMPLES; sample++) {
+			ARRAY_FOR_EACH(axes, axis) {
+				uint32_t got = paced_seq_of(sample, axis);
+
+				zassert_equal(got, expect,
+					      "block %u sample %u axis %zu: index %u, expected %u",
+					      block, sample, axis, got, expect);
+			}
+
+			expect = (expect + 1U) % SENSOR_EMUL_RAMP_MODULO;
+		}
+	}
+}
+
+ZTEST(libiio_stream_multishot, test_elapsed_time_tracks_the_device_clock)
+{
+	const unsigned int blocks = 10;
+	int64_t start, elapsed = 0, expected_ms;
+	uint32_t first, last;
+
+	paced_open();
+	zassert_ok(iio_block_dequeue(paced.block, false), "first dequeue");
+	start = k_uptime_get();
+	first = paced_seq_of(PACED_SAMPLES - 1, 0);
+
+	for (unsigned int block = 1; block < blocks; block++) {
+		elapsed = paced_fill();
+	}
+
+	elapsed -= start;
+	last = paced_seq_of(PACED_SAMPLES - 1, 0);
+
+	/* Otherwise the timing check would pass vacuously */
+	zassert_equal(last - first, (blocks - 1) * PACED_SAMPLES,
+		      "%u blocks delivered %u samples of the ramp, expected %u", blocks,
+		      last - first, (blocks - 1) * PACED_SAMPLES);
+
+	expected_ms = (int64_t)(last - first) * MSEC_PER_SEC / PACED_FREQ;
+
+	/* A watermark of latency plus the first tick's phase */
+	zassert_within(elapsed, expected_ms, (PACED_WATERMARK + 1) * PACED_PERIOD_MS,
+		       "%u samples took %lld ms, expected %lld ms", last - first,
+		       (long long)elapsed, (long long)expected_ms);
+}
+
+/* A full mempool ends the multishot; libiio must re-arm past the gap */
+ZTEST(libiio_stream_multishot, test_a_stalled_reader_is_re_armed)
+{
+	uint32_t expect, gaps, overruns;
+
+	paced_open();
+	zassert_ok(iio_block_dequeue(paced.block, false), "first dequeue");
+	expect = (paced_seq_of(PACED_SAMPLES - 1, 0) + 1U) % SENSOR_EMUL_RAMP_MODULO;
+
+	k_msleep(PACED_STALL_MS);
+
+	/* The gap appears only after what the mempool kept is read */
+	gaps = paced_count_gaps(5, &expect);
+	overruns = generic_emul_stream_overruns(paced_sensor);
+
+	zassert_true(gaps > 0, "the stall left no gap in the ramp");
+	/* More gap than overruns means the backend lost samples */
+	zassert_true(gaps <= overruns,
+		     "%u samples missing from the ramp but only %u counted as dropped", gaps,
+		     overruns);
+}
+
+ZTEST(libiio_stream_multishot, test_stopping_the_stream_disarms_the_device)
+{
+	uint32_t settled, later;
+
+	paced_open();
+	zassert_ok(iio_block_dequeue(paced.block, false), "first dequeue");
+
+	zassert_ok(iio_buffer_stream_stop(paced.stream), "stream_stop");
+	settled = generic_emul_stream_overruns(paced_sensor);
+
+	k_msleep(40 * PACED_PERIOD_MS);
+	later = generic_emul_stream_overruns(paced_sensor);
+
+	zassert_equal(settled, later,
+		      "%u more samples were dropped after the stop; the device is still sampling",
+		      later - settled);
+
+	zassert_ok(iio_buffer_stream_start(paced.stream), "restart");
+	(void)paced_fill();
+	ARRAY_FOR_EACH(axes, axis) {
+		(void)paced_seq_of(0, axis);
+	}
+}
+
+static K_SEM_DEFINE(gate_reached, 0, 1);
+static K_SEM_DEFINE(gate_release, 0, 1);
+static K_SEM_DEFINE(gated_cancelled, 0, 1);
+static struct k_thread gated_cancel_thread;
+static K_THREAD_STACK_DEFINE(gated_cancel_stack, 2048);
+
+static void gated_cancel_fn(void *a, void *b, void *c)
+{
+	ARG_UNUSED(a);
+	ARG_UNUSED(b);
+	ARG_UNUSED(c);
+
+	iio_buffer_stream_cancel(paced.stream);
+	k_sem_give(&gated_cancelled);
+}
+
+ZTEST(libiio_stream_multishot, test_cancel_waits_for_a_decode_in_flight)
+{
+	int cancel_early, ret;
+
+	k_sem_reset(&gate_reached);
+	k_sem_reset(&gate_release);
+	k_sem_reset(&gated_cancelled);
+	xyz_only_stream_set_decode_gate(&gate_reached, &gate_release);
+
+	paced_open();
+
+	bg_dequeue_start(paced.block);
+	zassert_ok(k_sem_take(&gate_reached, K_SECONDS(1)), "no capture reached the decoder");
+
+	k_thread_create(&gated_cancel_thread, gated_cancel_stack,
+			K_THREAD_STACK_SIZEOF(gated_cancel_stack), gated_cancel_fn, NULL, NULL,
+			NULL, K_PRIO_PREEMPT(5), 0, K_NO_WAIT);
+	cancel_early = k_sem_take(&gated_cancelled, K_MSEC(200));
+
+	/* Released before asserting, so a failure cannot strand the threads */
+	k_sem_give(&gate_release);
+	ret = bg_dequeue_wait(K_SECONDS(2));
+	if (cancel_early != 0) {
+		zassert_ok(k_sem_take(&gated_cancelled, K_SECONDS(2)), "the cancel did not return");
+	}
+	k_thread_join(&gated_cancel_thread, K_FOREVER);
+
+	zassert_equal(cancel_early, -EAGAIN, "the cancel returned while a decode was in flight");
+	zassert_equal(ret, -ECANCELED, "dequeue returned %d, expected -ECANCELED", ret);
+}
+
+ZTEST(libiio_stream_multishot, test_reading_raw_while_streaming)
+{
+	const struct iio_attr *raw = iio_channel_find_attr(paced.chan[0], "raw");
+	char value[16];
+	ssize_t len;
+
+	zassert_not_null(raw, "accel_x has no raw attribute");
+
+	paced_open();
+
+	/* Leave captures in the CQ for the read to run into */
+	k_msleep(3 * PACED_WATERMARK * PACED_PERIOD_MS);
+
+	len = iio_attr_read_raw(raw, value, sizeof(value));
+	zassert_true(len > 0, "raw read failed while streaming: %zd", len);
+
+	zassert_ok(iio_block_dequeue(paced.block, false), "the stream failed after a raw read");
+	zassert_equal(paced_seq_of(0, 0), 0, "the raw read took a capture from the stream");
+}
+
+ZTEST(libiio_stream_multishot, test_a_second_open_of_a_device_is_refused)
+{
+	struct iio_buffer_stream *second;
+
+	paced_open();
+
+	second = iio_buffer_open(paced.buffer, paced.mask);
+	if (!iio_err(second)) {
+		iio_buffer_close(second);
+	}
+	zassert_equal(iio_err(second), -EBUSY, "second open returned %d, expected -EBUSY",
+		      iio_err(second));
+
+	zassert_ok(iio_block_dequeue(paced.block, false), "the first open stopped streaming");
+	zassert_equal(paced_seq_of(0, 0), 0, "the first stream did not start at sample 0");
+}
+
+ZTEST_SUITE(libiio_stream_multishot, NULL, paced_setup, NULL, paced_after, paced_teardown);
+
+/* One frame per capture at 500 Hz: the reader must wake per completion */
+
+#define FAST_NODE    DT_NODELABEL(stream_emul_fast)
+#define FAST_FREQ    DT_PROP(FAST_NODE, sampling_frequency)
+#define FAST_SAMPLES 50
+#define FAST_BLOCKS  (FAST_FREQ / FAST_SAMPLES)
+
+BUILD_ASSERT(DT_PROP(FAST_NODE, fifo_watermark) == 1, "test expects fifo-watermark = 1");
+BUILD_ASSERT(CONFIG_SYS_CLOCK_TICKS_PER_SEC % FAST_FREQ == 0,
+	     "sampling-frequency is not an exact number of kernel ticks");
+
+ZTEST(libiio_stream_rate, test_one_frame_captures_keep_up_at_500_hz)
+{
+	const struct emul *fast_sensor = EMUL_DT_GET(FAST_NODE);
+	struct fixture fast;
+	unsigned int i;
+	int ret = 0;
+
+	fixture_setup(&fast, fast_iio_dev);
+	fixture_open(&fast, FAST_SAMPLES);
+
+	zassert_ok(iio_block_enqueue(fast.block, 0, false), "enqueue");
+	zassert_ok(iio_buffer_stream_start(fast.stream), "stream_start");
+
+	for (i = 0; i < FAST_BLOCKS && ret == 0; i++) {
+		ret = iio_block_dequeue(fast.block, false);
+		if (ret == 0 && i + 1 < FAST_BLOCKS) {
+			ret = iio_block_enqueue(fast.block, 0, false);
+		}
+	}
+
+	fixture_teardown(&fast);
+
+	zassert_ok(ret, "block %u failed: %d", i, ret);
+	zassert_equal(generic_emul_stream_overruns(fast_sensor), 0,
+		      "the reader fell behind a %u Hz device and %u samples were dropped",
+		      FAST_FREQ, generic_emul_stream_overruns(fast_sensor));
+}
+
+ZTEST_SUITE(libiio_stream_rate, NULL, NULL, NULL, NULL, NULL);
