@@ -2,7 +2,7 @@
 /*
  * libiio - Library for interfacing industrial I/O (IIO) devices
  *
- * Copyright (C) 2015 Analog Devices, Inc.
+ * Copyright (C) 2015-2026 Analog Devices, Inc.
  * Author: Paul Cercueil <paul.cercueil@analog.com>
  */
 
@@ -60,6 +60,33 @@ __api struct iiod_client_buffer_pdata *iiod_client_open_buffer(struct iiod_clien
 __api void iiod_client_close_buffer(struct iiod_client_buffer_pdata *pdata);
 __api int iiod_client_enable_buffer(struct iiod_client_buffer_pdata *pdata, size_t nb_samples,
 		bool enable, bool cyclic);
+
+/* The request and response of iiod_client_udp_stream_setup(). Fields are in
+ * host byte order. */
+/* cppcheck-suppress-begin unusedStructMember */
+struct iiod_udp_stream_req {
+	uint32_t dst_ip;      /* IPv4 address the datagrams are sent to */
+	uint16_t dst_port;    /* UDP port they are sent to */
+	uint16_t max_payload; /* Largest payload, in bytes, the host accepts */
+};
+
+struct iiod_udp_stream_resp {
+	uint32_t stream_id;	/* Stream ID carried by every datagram */
+	uint16_t payload_bytes; /* Payload size of every datagram */
+	uint16_t src_port;	/* UDP port the datagrams come from */
+	uint32_t src_ip;	/* IPv4 address they come from */
+};
+/* cppcheck-suppress-end unusedStructMember */
+
+/* Ask the server to stream the samples of an open buffer as UDP datagrams
+ * once it is enabled. Send it on the buffer's connection, before every enable.
+ * Returns 0 and fills <resp>, or a negative error code: -ENOSYS when the
+ * connection does not use the binary protocol, -EPROTO when the answer is not
+ * a response tail, otherwise the server's answer (-ENOTSUP when it cannot
+ * stream this buffer). After -ETIMEDOUT the connection may be out of step
+ * with the server, if the answer came in part. */
+__api int iiod_client_udp_stream_setup(struct iiod_client_buffer_pdata *pdata,
+		const struct iiod_udp_stream_req *req, struct iiod_udp_stream_resp *resp);
 
 __api struct iio_block_pdata *iiod_client_create_block(
 		struct iiod_client_buffer_pdata *pdata, size_t size, void **data);
