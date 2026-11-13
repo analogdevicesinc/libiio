@@ -69,6 +69,9 @@ enum iiod_opcode {
 	IIOD_OP_READ_FWU_ATTR,
 	IIOD_OP_WRITE_FWU_ATTR,
 
+	/* UDP sample stream setup for an open buffer (iiod-udp-stream.h) */
+	IIOD_OP_UDP_STREAM_SETUP,
+
 	IIOD_NB_OPCODES,
 };
 
