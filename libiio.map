@@ -258,4 +258,5 @@ global:
 	iio_device_get_fwu_attr;
 	iio_device_get_fwu_count;
 	iio_device_get_fwu_id;
+	iiod_client_udp_stream_setup;
 } LIBIIO_1.0;
