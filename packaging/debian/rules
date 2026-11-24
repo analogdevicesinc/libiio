@@ -1,10 +1,26 @@
 #!/usr/bin/make -f
+
 %:
-	dh $@ --buildsystem=cmake
+	dh $@ --buildsystem=cmake --with python3 --with cli
 
 override_dh_auto_configure:
 	dh_auto_configure -- \
 		-DCPP_BINDINGS=ON \
+		-DCSHARP_BINDINGS=ON \
 		-DWITH_SERIAL_BACKEND=ON \
-		-DWITH_EMU_BACKEND=ON \
-		-DWITH_MAN=ON
+		-DWITH_MAN=ON \
+		-DUDEV_RULES_INSTALL_DIR=/usr/lib/udev/rules.d \
+		-DCMAKE_SKIP_RPATH=ON
+
+override_dh_auto_install:
+	dh_auto_install
+	# The Python binding is a single pure-ctypes module
+	install -D -m0644 bindings/python/iio.py \
+		debian/tmp/usr/lib/python3/dist-packages/iio.py
+
+# libiio is resolved at runtime through libiio-sharp.dll.config, not via shlibs
+override_dh_clideps:
+	dh_clideps --exclude-moduleref=libiio
+
+override_dh_missing:
+	dh_missing --list-missing
