@@ -362,6 +362,21 @@ const char *iio_channel_get_label(const struct iio_channel *chn)
 	return chn->label;
 }
 
+const struct iio_channel *iio_channel_get_parent(const struct iio_channel *chn)
+{
+	return chn->parent;
+}
+
+int iio_channel_set_parent(struct iio_channel *chn, const struct iio_channel *parent)
+{
+	if (parent && (parent == chn || parent->dev != chn->dev))
+		return -EINVAL;
+
+	chn->parent = parent;
+
+	return 0;
+}
+
 bool iio_channel_is_output(const struct iio_channel *chn)
 {
 	return chn->is_output;

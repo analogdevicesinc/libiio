@@ -990,6 +990,22 @@ __api __check_ret __pure const char *iio_channel_get_name(const struct iio_chann
  * <b>NOTE:</b> if the channel has no label, NULL is returned. */
 __api __check_ret __pure const char *iio_channel_get_label(const struct iio_channel *chn);
 
+/** @brief Retrieve the parent channel of a channel
+ * @param chn A pointer to an iio_channel structure
+ * @return A pointer to the parent iio_channel structure, belonging to the
+ * same device
+ *
+ * Channels can be organized in a tree-like structure, reflecting virtual or
+ * logical relationships between them. For instance, a device may expose a
+ * primary output channel together with a set of subchannels, used to
+ * configure or compose its output signal. Each of these subchannels reports
+ * the primary output channel as its parent.
+ *
+ * <b>NOTE:</b> if the channel has no parent, or if its parent cannot be
+ * found, NULL is returned. */
+__api __check_ret __pure const struct iio_channel *iio_channel_get_parent(
+		const struct iio_channel *chn);
+
 /** @brief Return True if the given channel is an output channel
  * @param chn A pointer to an iio_channel structure
  * @return True if the channel is an output channel, False otherwise */

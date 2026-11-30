@@ -192,6 +192,10 @@ __api struct iio_channel *iio_device_add_channel(struct iio_device *dev, long in
 		const char *name, const char *label, bool output, bool scan_element,
 		const struct iio_data_format *fmt);
 
+/* Set the parent channel, which must belong to the same device.
+ * A NULL parent removes the parent. */
+__api int iio_channel_set_parent(struct iio_channel *chn, const struct iio_channel *parent);
+
 __api struct iio_buffer *iio_device_add_buffer(struct iio_device *dev, unsigned int idx);
 
 __api int iio_context_add_attr(struct iio_context *ctx, const char *key, const char *value);

@@ -117,6 +117,7 @@ struct iio_channel {
 	struct iio_data_format format;
 	char __format_padding[128 - sizeof(struct iio_data_format)];
 	char *name, *id, *label;
+	const struct iio_channel *parent;
 	long index;
 	enum iio_modifier modifier;
 	enum iio_chan_type type;
