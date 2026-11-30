@@ -312,6 +312,25 @@ ssize_t iio_snprintf_channel_xml(char *ptr, ssize_t len, const struct iio_channe
 		iio_update_xml_indexes(ret, &ptr, &len, &alen);
 	}
 
+	if (chn->parent) {
+		ret = iio_xml_print_and_sanitized_param(
+				ptr, len, " parent=\"", chn->parent->id, "\"");
+		if (ret < 0)
+			return ret;
+
+		iio_update_xml_indexes(ret, &ptr, &len, &alen);
+
+		/* Only needed when the direction of the parent differs */
+		if (chn->parent->is_output != chn->is_output) {
+			ret = iio_snprintf(ptr, len, " parent-type=\"%s\"",
+					chn->parent->is_output ? "output" : "input");
+			if (ret < 0)
+				return ret;
+
+			iio_update_xml_indexes(ret, &ptr, &len, &alen);
+		}
+	}
+
 	ret = iio_snprintf(ptr, len, " type=\"%s\" >", chn->is_output ? "output" : "input");
 	if (ret < 0)
 		return ret;
