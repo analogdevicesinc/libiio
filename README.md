@@ -83,7 +83,7 @@ Feedback is appreciated (in order of preference):
 Weblinks:
   * About IIO: https://wiki.analog.com/software/linux/docs/iio/iio
   * API Documentation: https://analogdevicesinc.github.io/libiio/
-  * Libiio : https://wiki.analog.com/resources/tools-software/linux-software/libiio
+  * Libiio : https://analogdevicesinc.github.io/libiio/main/index.html
   * Libiio internals : https://analogdevicesinc.github.io/libiio/main/theory
 
 1. The Ubuntu packages are known to work on their Debian counterpart releases.

@@ -68,6 +68,6 @@ Feedback is appreciated (in order of preference):
 ## Useful resources
   * [About IIO](https://wiki.analog.com/software/linux/docs/iio/iio)
   * [API Documentation](https://analogdevicesinc.github.io/libiio/)
-  * [Libiio](https://wiki.analog.com/resources/tools-software/linux-software/libiio)
-  * [Libiio internals](https://wiki.analog.com/resources/tools-software/linux-software/libiio_internals)
+  * [Libiio](https://analogdevicesinc.github.io/libiio/main/index.html)
+  * [Libiio internals](https://analogdevicesinc.github.io/libiio/main/theory.html)
 
