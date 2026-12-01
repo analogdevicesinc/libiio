@@ -11,7 +11,7 @@ BEGIN
             VALUE "FileDescription",    "libiio - Library for interface to IIO devices"
             VALUE "InternalName",       "libiio"
             VALUE "LegalCopyright",     "Copyright 2015-@BUILD_YEAR@ ADI and other contributors"
-            VALUE "LegalTrademarks",    "http://www.gnu.org/licenses/lgpl-2.1.html"
+            VALUE "LegalTrademarks",    "https://www.gnu.org/licenses/lgpl-2.1.html"
             VALUE "ProductName",        "libiio"
             VALUE "ProductVersion",     "@VERSION@-g@LIBIIO_VERSION_GIT@"
             VALUE "OriginalFilename",   "@LIBIIO_ORIGINAL_FILENAME@"

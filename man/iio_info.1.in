@@ -19,7 +19,7 @@
 .\"
 .\" You should have received a copy of the GNU General Public
 .\" License along with this manual; if not, see
-.\" <http://www.gnu.org/licenses/>.
+.\" <https://www.gnu.org/licenses/>.
 .\" %%%LICENSE_END
 .\"
 .TH iio_info 1 "@CMAKE_DATE@" "libiio-@LIBIIO_VERSION_MAJOR@.@LIBIIO_VERSION_MINOR@" "LibIIO Utilities"
