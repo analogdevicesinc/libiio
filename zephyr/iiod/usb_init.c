@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025 Analog Devices, Inc.
+ * Copyright (c) 2025-2026 Analog Devices, Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -10,7 +10,7 @@
 #include <zephyr/usb/usbd.h>
 
 #include <zephyr/logging/log.h>
-LOG_MODULE_REGISTER(iiod_usb_init, CONFIG_LIBIIO_LOG_LEVEL);
+LOG_MODULE_REGISTER(libiio_iiod_usb_init, CONFIG_LIBIIO_IIOD_LOG_LEVEL);
 
 /*
  * USB device stack initialization for the IIO USB class.

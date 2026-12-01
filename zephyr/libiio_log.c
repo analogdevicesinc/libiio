@@ -10,7 +10,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 
-LOG_MODULE_REGISTER(libiio, CONFIG_LIBIIO_LOG_LEVEL);
+LOG_MODULE_REGISTER(libiio_core, CONFIG_LIBIIO_CORE_LOG_LEVEL);
 
 void iio_prm_printf(const struct iio_context_params *params,
 		    enum iio_log_level msg_level,
@@ -34,10 +34,10 @@ void iio_prm_printf(const struct iio_context_params *params,
 	 * module. libiio levels (LEVEL_ERROR=2 .. LEVEL_DEBUG=5) are offset
 	 * by 1 relative to Zephyr's (LOG_LEVEL_ERR=1 .. LOG_LEVEL_DBG=4), so
 	 * the equivalent Zephyr level is (msg_level - 1).  If that exceeds
-	 * CONFIG_LIBIIO_LOG_LEVEL the message will be filtered by LOG_* anyway,
-	 * so skip the formatting work entirely.
+	 * CONFIG_LIBIIO_CORE_LOG_LEVEL the message will be filtered by LOG_*
+	 * anyway, so skip the formatting work entirely.
 	 */
-	if ((int)msg_level - 1 > CONFIG_LIBIIO_LOG_LEVEL)
+	if ((int)msg_level - 1 > CONFIG_LIBIIO_CORE_LOG_LEVEL)
 		return;
 
 	va_start(ap, fmt);

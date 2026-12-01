@@ -1,0 +1,55 @@
+# Copyright (c) 2026 Analog Devices, Inc.
+# SPDX-License-Identifier: MIT
+
+if LOG
+
+menu "libiio logging"
+
+module = LIBIIO
+module-str = libiio
+source "subsys/logging/Kconfig.template.log_config"
+
+config LIBIIO_LOG_MSG_SIZE
+	int "Maximum length of a single libiio log message (bytes)"
+	default 128
+	help
+	  Each call to zephyr iio_prm_printf() formats the message into a stack-
+	  allocated buffer of this size before handing it to the Zephyr
+	  logging subsystem. Increase this value if libiio log messages are
+	  being truncated.
+
+parent-module = LIBIIO
+
+module = LIBIIO_CORE
+module-str = libiio core
+source "subsys/logging/Kconfig.template.log_config_inherit"
+
+module = LIBIIO_BACKEND
+module-str = libiio backend
+source "subsys/logging/Kconfig.template.log_config_inherit"
+
+module = LIBIIO_LOCK
+module-str = libiio locking
+source "subsys/logging/Kconfig.template.log_config_inherit"
+
+if LIBIIO_STREAMING
+module = LIBIIO_STREAM
+module-str = libiio streaming
+source "subsys/logging/Kconfig.template.log_config_inherit"
+endif # LIBIIO_STREAMING
+
+if LIBIIO_IIO_DEVICE
+module = LIBIIO_IIO_DEVICE
+module-str = libiio IIO device drivers
+source "subsys/logging/Kconfig.template.log_config_inherit"
+endif # LIBIIO_IIO_DEVICE
+
+if LIBIIO_IIOD_NETWORK || LIBIIO_IIOD_UART || LIBIIO_IIOD_USB
+module = LIBIIO_IIOD
+module-str = libiio IIOD transports
+source "subsys/logging/Kconfig.template.log_config_inherit"
+endif # LIBIIO_IIOD_NETWORK || LIBIIO_IIOD_UART || LIBIIO_IIOD_USB
+
+endmenu # libiio logging
+
+endif # LOG

@@ -14,7 +14,7 @@
 
 #include <errno.h>
 
-LOG_MODULE_REGISTER(libiio_lock, CONFIG_LIBIIO_LOG_LEVEL);
+LOG_MODULE_REGISTER(libiio_lock, CONFIG_LIBIIO_LOCK_LOG_LEVEL);
 
 struct iio_thrd {
 	struct k_thread thread;
