@@ -12,7 +12,7 @@
 #include <iio/iio.h>
 #include <iio/iio-debug.h>
 
-#define PREFIX "libiio: "
+#define PREFIX "libiio_core: "
 
 static char line[256];
 static size_t line_len;
@@ -93,7 +93,7 @@ ZTEST(libiio_log, test_levels_map_to_zephyr_levels)
 	};
 
 	ARRAY_FOR_EACH(levels, i) {
-		if (levels[i].zephyr > CONFIG_LIBIIO_LOG_LEVEL) {
+		if (levels[i].zephyr > CONFIG_LIBIIO_CORE_LOG_LEVEL) {
 			continue;
 		}
 
@@ -118,7 +118,7 @@ ZTEST(libiio_log, test_context_level_filters)
 ZTEST(libiio_log, test_module_level_filters)
 {
 	iio_prm_printf(&params, LEVEL_DEBUG, "debug");
-	zassert_equal(count, CONFIG_LIBIIO_LOG_LEVEL >= LOG_LEVEL_DBG ? 1 : 0);
+	zassert_equal(count, CONFIG_LIBIIO_CORE_LOG_LEVEL >= LOG_LEVEL_DBG ? 1 : 0);
 }
 
 ZTEST(libiio_log, test_null_params_use_the_module_level)

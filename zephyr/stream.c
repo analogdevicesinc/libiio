@@ -13,7 +13,7 @@
 #include <iio_device.h>
 #include <iio_stream.h>
 
-LOG_MODULE_REGISTER(iio_stream, CONFIG_LIBIIO_LOG_LEVEL);
+LOG_MODULE_REGISTER(libiio_stream, CONFIG_LIBIIO_STREAM_LOG_LEVEL);
 
 /** Runtime state of one open buffer. */
 struct iio_buffer_pdata {

@@ -51,7 +51,7 @@ if(CONFIG_LIBIIO)
   )
 
   # zephyr log levels (0-4) are offset by 1 from libiio levels (1-5)
-  math(EXPR default_log_level "${CONFIG_LIBIIO_LOG_LEVEL} + 1")
+  math(EXPR default_log_level "${CONFIG_LIBIIO_CORE_LOG_LEVEL} + 1")
 
   zephyr_library_compile_definitions(
     LIBIIO_STATIC=1

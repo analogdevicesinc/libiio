@@ -16,7 +16,7 @@
 #include <iio_stream.h>
 #endif
 
-LOG_MODULE_REGISTER(libiio_backend, CONFIG_LIBIIO_LOG_LEVEL);
+LOG_MODULE_REGISTER(libiio_backend, CONFIG_LIBIIO_BACKEND_LOG_LEVEL);
 
 #if defined(__DATE__) && defined(__TIME__)
 #define BACKEND_VERSION(_ver) _ver " " __DATE__ " " __TIME__
