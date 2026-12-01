@@ -40,7 +40,7 @@ device from anywhere in the network in an application.
 
 That network backend was also opening questions about other possible improvements: for
 instance, using IIO devices from applications running on different operating systems, like Windows,
-using those devices in environments like [GNU Radio](https://wiki.analog.com/resources/tools-software/linux-software/gnuradio), [MATLAB](https://wiki.analog.com/resources/tools-software/mathworks) or [Simulink](https://wiki.analog.com/resources/tools-software/mathworks), etc.
+using those devices in environments like [GNU Radio](https://wiki.analog.com/resources/tools-software/linux-software/gnuradio), [MATLAB](https://analogdevicesinc.github.io/TransceiverToolbox/) or [Simulink](https://analogdevicesinc.github.io/TransceiverToolbox/), etc.
 
 
 
@@ -769,7 +769,7 @@ use libiio in C# programs running on Linux.
 
 The current version of the IIOD server is extremely fast, provided that client-side demultiplexing is used. On a weak 400 MHz CPU, it has no problems to stream samples at speeds of 3MSPS (3 million samples per second) without dropping a single one.
 
-However, 3 MSPS is really far from the maximum capacity of the typical converters. The [AD-FMCOMMS3-EBZ](https://wiki.analog.com/resources/eval/user-guides/ad-fmcomms3-ebz/) board, for instance, can digitize at a speed up to 61.44 MSPS (time 4 channels, for a total of 245.76 MSPS) \... nearly 100 times faster. And the recent [AD-FMCDAQ2-EBZ](https://wiki.analog.com/resources/eval/user-guides/ad-fmcdaq2-ebz/) is capable of 1000 MSPS for dual 16-bit channels, which
+However, 3 MSPS is really far from the maximum capacity of the typical converters. The [AD-FMCOMMS3-EBZ](https://analogdevicesinc.github.io/hdl/projects/fmcomms2/index.html) board, for instance, can digitize at a speed up to 61.44 MSPS (time 4 channels, for a total of 245.76 MSPS) \... nearly 100 times faster. And the recent [AD-FMCDAQ2-EBZ](https://analogdevicesinc.github.io/hdl/projects/daq2/index.html) is capable of 1000 MSPS for dual 16-bit channels, which
 represents a maximum transfer speed of 2000 MSPS, or 32.0 Gb/s.
 
 So how to reach those extremely high speeds, with a 400 MHz CPU? That\'s where [Zero copy](https://en.wikipedia.org/wiki/Zero-copy)

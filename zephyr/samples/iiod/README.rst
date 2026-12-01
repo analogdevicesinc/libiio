@@ -406,8 +406,8 @@ The end-to-end tests that drive this server through the libiio Python bindings
 live in the module's test suite, under ``zephyr/tests/``, and run with
 ``west twister -T tests`` from the libiio ``zephyr/`` directory.
 
-.. _iio_info: https://wiki.analog.com/resources/tools-software/linux-software/libiio/iio_info
-.. _iio_attr: https://wiki.analog.com/resources/tools-software/linux-software/libiio/iio_attr
+.. _iio_info: https://analogdevicesinc.github.io/libiio/main/tools/iio_info.html
+.. _iio_attr: https://analogdevicesinc.github.io/libiio/main/tools/iio_attr.html
 .. _Scopy: https://github.com/analogdevicesinc/scopy
 .. _Scopy releases page: https://github.com/analogdevicesinc/scopy/releases
 .. _pyadi-iio: https://github.com/analogdevicesinc/pyadi-iio
