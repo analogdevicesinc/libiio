@@ -50,11 +50,11 @@ o MinGW/cygwin
 
 o Additional information:
   - The libiio API documentation can be accessed at:
-    http://analogdevicesinc.github.io/libiio/
+    https://analogdevicesinc.github.io/libiio/
   - For some libiio samples (including source), please have a look in examples/
     and tests/ directories
   - The MinGW and MS generated DLLs are fully interchangeable, provided that you
     use the import libs provided or generate one from the .def also provided.
   - If you find any issue, please visit
-    http://analogdevicesinc.github.io/libiio/
+    https://analogdevicesinc.github.io/libiio/
     and check the Issues section

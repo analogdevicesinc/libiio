@@ -244,7 +244,7 @@ target_compile_definitions(
     PUBLIC # Request Posix 2008.09
            _POSIX_C_SOURCE=${IIO_POSIX_C_SOURCE}
            __XSI_VISIBLE=500
-           # Per http://www.mingw.org/wiki/Use_more_recent_defined_functions
+           # Per https://www.mingw.org/wiki/Use_more_recent_defined_functions
            $<$<PLATFORM_ID:MinGW>:_WIN32_WINNT=0x600
            WINVER=0x600>
            # full Single Unix Standard v3 (SUSv3) conformance (the Unix API)
