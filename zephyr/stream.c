@@ -122,6 +122,9 @@ struct iio_buffer_pdata *iio_stream_buffer_open(const struct iio_device *iio_dev
 		return iio_ptr(ret);
 	}
 
+	LOG_DBG("%s: buffer open, %u channel(s), %zu-byte samples", dev->name,
+		buf->plan.nb_scans, buf->plan.sample_size);
+
 	return buf;
 }
 
@@ -142,6 +145,8 @@ void iio_stream_buffer_close(struct iio_buffer_pdata *buf)
 	iio_stream_disarm(buf);
 	iio_stream_drain_cq(buf);
 	k_mutex_unlock(&buf->lock);
+
+	LOG_DBG("%s: buffer closed", buf->dev->name);
 
 	atomic_clear(&buf->stream->in_use);
 	k_mem_slab_free(&iio_buffer_slab, (void *)buf);
@@ -174,11 +179,15 @@ struct iio_block_pdata *iio_stream_block_alloc(struct iio_buffer_pdata *buf, siz
 
 	*data = iio_block_payload(block);
 
+	LOG_DBG("%s: block %p of %zu bytes (%u of %u in use)", buf->dev->name, block, size,
+		k_mem_slab_num_used_get(stream->block_slab), stream->block_slab->info.num_blocks);
+
 	return block;
 }
 
 void iio_stream_block_free(struct iio_block_pdata *block)
 {
+	LOG_DBG("%s: block %p freed", block->buf->dev->name, block);
 	k_mem_slab_free(block->buf->stream->block_slab, (void *)block);
 }
 
@@ -274,6 +283,9 @@ int iio_stream_build_scan_plan(struct iio_scan_plan *plan, const struct iio_devi
 		entry->bytes = (uint8_t)(fmt->length / 8);
 		entry->is_be = fmt->is_be;
 		entry->is_signed = fmt->is_signed;
+
+		LOG_DBG("Channel %s at offset %u, %u byte(s)", iio_channel_get_id(chn),
+			entry->offset, entry->bytes);
 	}
 
 	if (plan->nb_scans == 0) {
@@ -364,6 +376,10 @@ static unsigned int iio_stream_drain_cq(struct iio_buffer_pdata *buf)
 		count++;
 	}
 
+	if (count) {
+		LOG_DBG("%s: discarded %u completion(s)", buf->dev->name, count);
+	}
+
 	return count;
 }
 
@@ -395,6 +411,7 @@ static void iio_stream_disarm(struct iio_buffer_pdata *buf)
 	/* Drop stale completions first; the next one is terminal. */
 	iio_stream_drain_cq(buf);
 
+	LOG_DBG("%s: cancelling the stream", buf->dev->name);
 	rtio_sqe_cancel(buf->rtio, buf->stream_handle);
 
 	/* The executor frees the submission; never cancel it twice. */
@@ -403,6 +420,7 @@ static void iio_stream_disarm(struct iio_buffer_pdata *buf)
 	for (waited = 0; waited < CONFIG_LIBIIO_STREAM_DISARM_TIMEOUT_MS;
 	     waited += IIO_STREAM_DISARM_POLL_MS) {
 		if (iio_stream_drain_cq(buf) > 0) {
+			LOG_DBG("%s: stream released after %u ms", buf->dev->name, waited);
 			return;
 		}
 
@@ -431,6 +449,8 @@ static int iio_stream_arm(struct iio_buffer_pdata *buf)
 	} else if (ret) {
 		LOG_ERR("Could not arm a capture on %s: %d", buf->dev->name, ret);
 		buf->stream_handle = RTIO_SQE_HANDLE_INVALID;
+	} else {
+		LOG_DBG("%s: stream armed", buf->dev->name);
 	}
 
 	return ret;
@@ -447,6 +467,8 @@ int iio_stream_buffer_enable(struct iio_buffer_pdata *buf, size_t nb_samples, bo
 		LOG_ERR("Cyclic buffers are not implemented");
 		return -ENOSYS;
 	}
+
+	LOG_DBG("%s: %s buffer", buf->dev->name, enable ? "enabling" : "disabling");
 
 	k_mutex_lock(&buf->lock, K_FOREVER);
 
@@ -472,6 +494,8 @@ int iio_stream_buffer_enable(struct iio_buffer_pdata *buf, size_t nb_samples, bo
 
 void iio_stream_buffer_cancel(struct iio_buffer_pdata *buf)
 {
+	LOG_DBG("%s: cancelling buffer", buf->dev->name);
+
 	k_mutex_lock(&buf->lock, K_FOREVER);
 	buf->cancelled = true;
 	iio_stream_wake_dequeue(buf);
@@ -501,6 +525,7 @@ int iio_stream_block_enqueue(struct iio_block_pdata *block, size_t bytes_used, b
 		ret = -EPERM;
 	} else {
 		block->enqueued = true;
+		LOG_DBG("%s: block %p enqueued", buf->dev->name, block);
 	}
 
 	k_mutex_unlock(&buf->lock);
@@ -675,6 +700,8 @@ static int iio_stream_take_capture(struct iio_buffer_pdata *buf)
 		return -ENODATA;
 	}
 
+	LOG_DBG("%s: capture of %u frame(s), %u bytes", buf->dev->name, frames, buf->held_len);
+
 	buf->held_frames = frames;
 	buf->overflowed = false;
 
@@ -785,6 +812,13 @@ int iio_stream_block_dequeue(struct iio_block_pdata *block, bool nonblock)
 
 	ret = 0;
 out:
+	if (ret) {
+		LOG_DBG("%s: block %p dequeue ended after %zu of %zu sample(s): %d",
+			buf->dev->name, block, filled, total, ret);
+	} else {
+		LOG_DBG("%s: block %p filled, %zu sample(s)", buf->dev->name, block, total);
+	}
+
 	k_mutex_lock(&buf->lock, K_FOREVER);
 	block->enqueued = false;
 	buf->dequeue_active = false;
