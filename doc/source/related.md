@@ -4,7 +4,7 @@
 - [pyadi-iio](https://analogdevicesinc.github.io/pyadi-iio/)
 - MATLAB Toolboxes
   - [Analog Devices Transceiver Toolbox](https://analogdevicesinc.github.io/TransceiverToolbox/)
-  - [Analog Devices High Speed Converter Toolbox](https://analogdevicesinc.github.io/HighSpeedConverterToolbox/master/)
+  - [Analog Devices High Speed Converter Toolbox](https://analogdevicesinc.github.io/HighSpeedConverterToolbox/)
   - [Analog Devices RF and Microwave Toolbox](https://github.com/analogdevicesinc/RFMicrowaveToolbox)
   - [Analog Devices Precision Toolbox](https://analogdevicesinc.github.io/PrecisionToolbox/)
 - [Scopy](https://analogdevicesinc.github.io/scopy/)
