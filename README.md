@@ -81,7 +81,7 @@ Feedback is appreciated (in order of preference):
   * [The IIO mailing list](https://vger.kernel.org/vger-lists.html#linux-iio) for questions about other Linux IIO drivers, or kernel-specific IIO questions
 
 Weblinks:
-  * About IIO: https://wiki.analog.com/software/linux/docs/iio/iio
+  * About IIO: https://analogdevicesinc.github.io/libiio/main/iio/index.html
   * API Documentation: https://analogdevicesinc.github.io/libiio/
   * Libiio : https://analogdevicesinc.github.io/libiio/main/index.html
   * Libiio internals : https://analogdevicesinc.github.io/libiio/main/theory
