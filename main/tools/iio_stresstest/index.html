@@ -15,7 +15,7 @@
     <script async="async" src="../../_static/app.umd.js?v=2fe15c61"></script>
     <link rel="index" title="Index" href="../../genindex/" />
     <link rel="search" title="Search" href="../../search/" />
-    <link rel="next" title="IIOD: libiio Server Daemon" href="../../iiod/" />
+    <link rel="next" title="iio_daqiri_bench" href="../iio_daqiri_bench/" />
     <link rel="prev" title="iio_reg" href="../iio_reg/" />
    
   
@@ -222,9 +222,11 @@ Content on this topic
 <li class="toctree-l2"><a class="reference internal" href="../iio_rwdev/">iio_rwdev</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../iio_reg/">iio_reg</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">iio_stresstest</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../iio_daqiri_bench/">iio_daqiri_bench</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../iiod/">IIOD: libiio Server Daemon</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../daqiri-backend/">DAQIRI backend</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../zephyr/">Zephyr Port</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../tls_userguide/">Encrypting Connections to iiod with stunnel</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../training/">Training Material</a></li>
@@ -310,6 +312,12 @@ DTRDSR)</p>
 </dd>
 </dl>
 </dd>
+<dt>daqiri:[address][:port][,key=value]</dt><dd><p>when compiled with the DAQIRI backend: the network address of an
+iiod, as for <strong>ip:</strong>, with the samples of the buffers received as
+UDP datagrams through NVIDIA DAQIRI where the server supports it.
+The keys are listed on the DAQIRI backend page of the libiio
+documentation.</p>
+</dd>
 <dt>local:</dt><dd><p>with no address part.</p>
 </dd>
 </dl>
@@ -354,7 +362,7 @@ forever, ‘nb’ or ‘nonblocking’ = non-blocking mode. Default is 0.</p>
               <div class="related">
                 &nbsp;
     <a href="../iio_reg/" title="Previous document (Alt+Shift+LeftArrow)" class="prev">iio_reg</a>
-    <a href="../../iiod/" title="Next document (Alt+Shift+RightArrow)" class="next">IIOD: libiio Server Daemon</a>
+    <a href="../iio_daqiri_bench/" title="Next document (Alt+Shift+RightArrow)" class="next">iio_daqiri_bench</a>
               </div>
           
         </div>

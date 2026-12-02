@@ -217,9 +217,11 @@ Content on this topic
 <li class="toctree-l2"><a class="reference internal" href="../../tools/iio_rwdev/">iio_rwdev</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tools/iio_reg/">iio_reg</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tools/iio_stresstest/">iio_stresstest</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tools/iio_daqiri_bench/">iio_daqiri_bench</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../iiod/">IIOD: libiio Server Daemon</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../daqiri-backend/">DAQIRI backend</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../zephyr/">Zephyr Port</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../tls_userguide/">Encrypting Connections to iiod with stunnel</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../training/">Training Material</a></li>
@@ -567,6 +569,11 @@ The recommendation is to leave things to the default.</p>
 <td><p>ON</p></td>
 <td><p>Local backend</p></td>
 <td><p>Read local context attributes from /etc/libiio.ini</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WITH_DAQIRI_BACKEND</span></code></p></td>
+<td><p>OFF</p></td>
+<td><p>Linux, modules, DAQIRI, CUDA toolkit</p></td>
+<td><p>Build the DAQIRI backend module <code class="docutils literal notranslate"><span class="pre">libiio-daqiri.so</span></code> (see the <a class="reference internal" href="../../daqiri-backend/"><span class="std std-doc">DAQIRI backend</span></a> page)</p></td>
 </tr>
 </tbody>
 </table>

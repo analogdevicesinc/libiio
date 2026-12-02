@@ -238,9 +238,11 @@ Content on this topic
 <li class="toctree-l2"><a class="reference internal" href="../../../tools/iio_rwdev/">iio_rwdev</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../tools/iio_reg/">iio_reg</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../tools/iio_stresstest/">iio_stresstest</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../tools/iio_daqiri_bench/">iio_daqiri_bench</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../iiod/">IIOD: libiio Server Daemon</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../daqiri-backend/">DAQIRI backend</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../zephyr/">Zephyr Port</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../tls_userguide/">Encrypting Connections to iiod with stunnel</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../training/">Training Material</a></li>
@@ -291,6 +293,9 @@ Content on this topic
 <li><p><p>USB backend, “usb:”</p>
 <p>When more than one usb device is attached, requires bus, address, and interface parts separated with a dot. For example</p>
 <em>”usb:3.32.5”</em>. Where there is only one USB device attached, the shorthand <em>“usb:”</em> can be used.</p></li>
+<li><p><p>DAQIRI backend, “daqiri:”</p>
+<p>Requires the address of a running IIO Daemon, optionally followed by its port and by comma separated</p>
+<em>key=value</em> options. The context is managed over the network like an “ip:” one; the samples of the buffers can be received as UDP datagrams through NVIDIA DAQIRI. Only available on Linux, as a module, when the library is built with WITH_DAQIRI_BACKEND. For example <em>“daqiri:192.168.2.1,data=udp,yaml=/etc/daqiri/1g.yaml”</em>. The options are listed on the DAQIRI backend page of the documentation.</p></li>
 <li><p><p>Serial backend, “serial:”</p>
 <p>Requires:</p>
 <ul class="simple">

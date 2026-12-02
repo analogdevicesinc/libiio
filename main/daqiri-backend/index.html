@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta content="The daqiri: backend receives sample streams over Ethernet at rates the TCP path of iiod cannot absorb, using NVIDIA DAQIRI for the packet I/O. Applications do not change: any program that opens a libiio context (C, the Python bindings, pyadi-iio, the command line utilities) can use a daqiri: URI instead of ip:." name="description" />
+
+    <title>DAQIRI backend &#8212; libiio v1.0 documentation</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8e8a900e" />
+    <link rel="stylesheet" type="text/css" href="../_static/app.min.css?v=7db40558" />
+    <link rel="stylesheet" type="text/css" href="../_static/tabs.css?v=4c969af8" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=748bb8f3" />
+    <script src="../_static/tabs.js?v=3ee01567"></script>
+    <script async="async" src="../_static/app.umd.js?v=2fe15c61"></script>
+    <link rel="index" title="Index" href="../genindex/" />
+    <link rel="search" title="Search" href="../search/" />
+    <link rel="next" title="Zephyr Port" href="../zephyr/" />
+    <link rel="prev" title="IIOD: libiio Server Daemon" href="../iiod/" />
+   
+  
+  
+  
+  <meta name="repository" content="libiio">
+  <meta name="version" content="main">
+  
+    <meta name="page_source_suffix" content=".md">
+  
+  
+  
+
+
+<style>
+  body {
+    
+  }
+
+  body.dark {
+    
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body:not(.light) {
+      
+    }
+  }
+</style>
+  </head>
+  
+    <body>
+  
+  <input type="checkbox" id="input-show-toc">
+  <input type="checkbox" id="input-show-localtoc">
+  <input type="checkbox" id="input-show-repotoc">
+
+  
+  <div class="search-area">
+    <form action="" method="get">
+      <input type="text" name="q" aria-labelledby="search-documentation" value="" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="search" placeholder="Search"/>
+      <button class="icon"></button>
+    </form>
+  </div>
+  
+
+  <header>
+    <div id="left">
+      <label id="show-sidebar" class="icon" for="input-show-toc" title="Show/hide index"></label>
+    </div>
+    <div id="right">
+      <span>
+        <a id="logo-org" href="https://developer.analog.com/" aria-label="Analog Devices Inc. landing page"></a>
+        <div class="vertical-divider"></div>
+        
+        <label id="show-repotoc" for="input-show-repotoc" title="Show/hide docs">Documentation</label>
+        
+        <a id="logo" href="../">
+          <div>libiio</div>
+        </a>
+      </span>
+      <span class="reverse">
+        <label id="show-localtoc" class="icon" for="input-show-localtoc" title="Show/hide contents"></label>
+      </span>
+    </div>
+  </header>
+
+
+  <div class="repotoc-tree overlay">
+    <root>
+  <a href="../index.html" class="current">libiio</a>
+</root>
+
+  </div>
+    <div class="localtoc">
+      <div class="tocwrapper">
+        <div class="header localtoc-header">
+          <a id="scroll-up" href="#top-anchor" title="Back to top"></a>
+        </div>
+        <nav>
+          <ul>
+<li><a class="reference internal" href="#">DAQIRI backend</a><ul>
+<li><a class="reference internal" href="#status">Status</a></li>
+<li><a class="reference internal" href="#building">Building</a></li>
+<li><a class="reference internal" href="#uri">URI</a></li>
+<li><a class="reference internal" href="#daqiri-data-paths">Data paths</a></li>
+<li><a class="reference internal" href="#daqiri-udp-sample-mode">UDP sample mode</a><ul>
+<li><a class="reference internal" href="#daqiri-udp-endpoint">Where the datagrams go</a></li>
+<li><a class="reference internal" href="#the-stream-s-lifecycle">The stream’s lifecycle</a></li>
+<li><a class="reference internal" href="#datagram-checks">Datagram checks</a></li>
+<li><a class="reference internal" href="#daqiri-block-errors">Block errors and losses</a></li>
+<li><a class="reference internal" href="#daqiri-rcvbuf">The socket’s receive buffer</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tcp-data-path">TCP data path</a></li>
+<li><a class="reference internal" href="#counters">Counters</a></li>
+<li><a class="reference internal" href="#measuring">Measuring</a></li>
+<li><a class="reference internal" href="#daqiri-reference-server">Reference server: <code class="docutils literal notranslate"><span class="pre">iiod-emu</span> <span class="pre">--udp</span></code></a></li>
+<li><a class="reference internal" href="#daqiri-performance">Performance</a><ul>
+<li><a class="reference internal" href="#setup">Setup</a></li>
+<li><a class="reference internal" href="#tcp-from-iiod-on-the-arm-the-converter">TCP from <code class="docutils literal notranslate"><span class="pre">iiod</span></code> on the ARM (the converter)</a></li>
+<li><a class="reference internal" href="#tcp-from-the-emulator-on-the-arm">TCP from the emulator on the ARM</a></li>
+<li><a class="reference internal" href="#udp-sample-mode-from-the-emulator-on-the-arm">UDP sample mode from the emulator on the ARM</a></li>
+<li><a class="reference internal" href="#daqiri-performance-pl">UDP sample mode from the PL (the converter)</a></li>
+<li><a class="reference internal" href="#daqiri-performance-paths">TCP and PL UDP on one boot (the converter)</a></li>
+<li><a class="reference internal" href="#reading-the-figures">Reading the figures</a></li>
+<li><a class="reference internal" href="#side-note-one-host-loopback">Side note: one host, loopback</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#daqiri-limitations">Limitations</a></li>
+<li><a class="reference internal" href="#security">Security</a></li>
+<li><a class="reference internal" href="#license">License</a></li>
+</ul>
+</li>
+</ul>
+
+        </nav>
+      </div>
+    </div>
+
+  
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+    <a id="no-logo" href="../">
+      libiio
+    </a><input id="input-switch-toc" type="checkbox">
+<label id="show-repotoc" for="input-switch-toc">
+All content
+</label>
+<label id="show-toc" for="input-switch-toc">
+Content on this topic
+</label>
+<div class="repotoc-tree">
+  <root>
+  <a href="../index.html" class="current">libiio</a>
+</root>
+
+</div>
+<div class="toc-tree">
+  <ul class="current">
+<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-1" id="toctree-collapse-1"/><div class="collapse"><a class="reference internal" href="../install/">Installation</a><label for="toctree-collapse-1"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><a class="reference internal" href="../install/source/">Building from Source</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../migration/">Libiio 0.x to 1.x API update guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tools_migration/">Libiio 0.x to 1.x command-line tools migration guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../theory/">Theory of Operation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../usage/">Usage Model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/">Examples</a></li>
+<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-2" id="toctree-collapse-2"/><div class="collapse"><a class="reference internal" href="../api/">Library API</a><label for="toctree-collapse-2"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/top/">Top-Level Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/scan/">Scanning Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/attributes/">Attribute Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/context/">Context Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/device/">Device Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/channel/">Channel Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/buffer/">Buffer Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/event/">Event Handling Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/hwmon/">Hardware Monitoring Devices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/debug/">Debug and Low-Level Functions</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../compat/">0.x Compatibility API</a></li>
+<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3" id="toctree-collapse-3"/><div class="collapse"><a class="reference internal" href="../bindings/">Bindings</a><label for="toctree-collapse-3"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3-1" id="toctree-collapse-3-1"/><div class="collapse"><a class="reference internal" href="../api/python/">Python Bindings</a><label for="toctree-collapse-3-1"><div class="icon"></div></label></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/python/context/">Contexts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/python/buffer/">Buffer</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/python/device/">Device</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/python/channel/">Channels</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/python/trigger/">Trigger</a></li>
+<li class="toctree-l3"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3-1-1" id="toctree-collapse-3-1-1"/><div class="collapse"><a class="reference internal" href="../api/python/examples/">Examples</a><label for="toctree-collapse-3-1-1"><div class="icon"></div></label></div><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api/python/iio_readdev/">iio_readdev</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api/python/iio_writedev/">iio_writedev</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api/python/iio_attr/">iio_attr</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api/python/iio_info/">iio_info</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3-2" id="toctree-collapse-3-2"/><div class="collapse"><a class="reference internal" href="../api/csharp/">C# Bindings</a><label for="toctree-collapse-3-2"><div class="icon"></div></label></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/context/">Context</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/device/">Device</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/firmwareupload/">FirmwareUpload</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/fwustatus/">FwuStatus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/channel/">Channel</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/buffer/">IOBuffer</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/block/">Block</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/trigger/">Trigger</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/scan/">Scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/eventstream/">EventStream</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/event/">IIOEvent</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/stream/">Stream</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/iioobject/">IIOObject</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/attr/">Attr</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/channelsmask/">ChannelsMask</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/bufferstream/">BufferStream</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/version/">Version</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/iiocontextparams/">IioContextParams</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/iiologlevel/">IioLogLevel</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/examples/">Examples</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3-3" id="toctree-collapse-3-3"/><div class="collapse"><a class="reference internal" href="../api/cpp/">C++ Bindings</a><label for="toctree-collapse-3-3"><div class="icon"></div></label></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/context/">Context</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/device/">Device</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/channel/">Channel</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/buffer/">Buffer</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/block/">Block</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/stream/">Stream</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/bufferstream/">BufferStream</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/channelsmask/">ChannelsMask</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/scan/">Scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/eventstream/">EventStream</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/event/">Event</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/attr/">Attr</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/ptr/">Ptr</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/cstr/">cstr</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/error/">error</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/examples/">Examples</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4" id="toctree-collapse-4"/><div class="collapse"><a class="reference internal" href="../tools/">Command Line Tools</a><label for="toctree-collapse-4"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tools/iio_attr/">iio_attr</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tools/iio_info/">iio_info</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tools/iio_genxml/">iio_genxml</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tools/iio_rwdev/">iio_rwdev</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tools/iio_reg/">iio_reg</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tools/iio_stresstest/">iio_stresstest</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tools/iio_daqiri_bench/">iio_daqiri_bench</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../iiod/">IIOD: libiio Server Daemon</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">DAQIRI backend</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../zephyr/">Zephyr Port</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tls_userguide/">Encrypting Connections to iiod with stunnel</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../training/">Training Material</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../related/">Related Projects</a></li>
+</ul>
+
+
+</div>
+        </div>
+      </div>
+
+  <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper" id="top-anchor">
+          <div class="body-header">
+  <nav class="breadcrumb empty"><ol></ol></nav>
+</div>
+          <div class="body" role="main">
+            
+  <section id="daqiri-backend">
+<h1>DAQIRI backend<a class="headerlink" href="#daqiri-backend" title="Link to this heading"></a></h1>
+<p>The <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code> backend receives sample streams over Ethernet at rates the TCP
+path of <code class="docutils literal notranslate"><span class="pre">iiod</span></code> cannot absorb, using NVIDIA
+<a class="icon link reference external" href="https://github.com/NVIDIA/daqiri" target="_blank">DAQIRI</a> for the packet I/O. Applications do
+not change: any program that opens a libiio context (C, the Python bindings,
+<code class="docutils literal notranslate"><span class="pre">pyadi-iio</span></code>, the command line utilities) can use a <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code> URI instead of
+<code class="docutils literal notranslate"><span class="pre">ip:</span></code>.</p>
+<section id="status">
+<h2>Status<a class="headerlink" href="#status" title="Link to this heading"></a></h2>
+<p>This is the first phase of the backend.</p>
+<ul class="simple">
+<li><p>The management plane (context description, attributes, triggers) is a plain
+TCP connection to <code class="docutils literal notranslate"><span class="pre">iiod</span></code>, like <code class="docutils literal notranslate"><span class="pre">ip:</span></code>.</p></li>
+<li><p>The data plane has two paths. In <strong>UDP sample mode</strong> the server sends the
+samples of an enabled buffer as UDP datagrams, which DAQIRI receives; a new
+<code class="docutils literal notranslate"><span class="pre">iiod</span></code> command sets the stream up. The other path is the stock <code class="docutils literal notranslate"><span class="pre">iiod</span></code> binary
+protocol over TCP. The URI key <code class="docutils literal notranslate"><span class="pre">data=</span></code>, what the server advertises and its
+answer to a probe pick one when a buffer is opened.</p></li>
+<li><p>The DAQIRI <strong>socket engine</strong> (Linux UDP sockets, any NIC) is the tested
+receiver. Raw queues of the DPDK and ibverbs engines are implemented
+(Ethernet, IPv4 and UDP checks, the endpoint taken from flow rules) but have
+not carried UDP sample mode yet. GPU memory (<code class="docutils literal notranslate"><span class="pre">mem=device</span></code>) is a later phase.</p></li>
+<li><p>Receive only.</p></li>
+</ul>
+<p>The backend is a separate module, <code class="docutils literal notranslate"><span class="pre">libiio-daqiri.so</span></code>. <code class="docutils literal notranslate"><span class="pre">libiio.so</span></code> itself gains
+no C++, CUDA or DAQIRI dependency.</p>
+</section>
+<section id="building">
+<h2>Building<a class="headerlink" href="#building" title="Link to this heading"></a></h2>
+<p>DAQIRI has a hard CUDA build dependency. <code class="docutils literal notranslate"><span class="pre">CI/daqiri/README.md</span></code> explains how to
+build and install DAQIRI itself (<code class="docutils literal notranslate"><span class="pre">CI/daqiri/build-daqiri.sh</span></code>). Then configure
+libiio:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>cmake -S . -B build -DWITH_MODULES=ON -DWITH_DAQIRI_BACKEND=ON \
+    -DCMAKE_PREFIX_PATH=$HOME/opt/daqiri \
+    -DCUDAToolkit_ROOT=/usr/local/cuda-13.4
+cmake --build build -j
+</pre></div>
+</div>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Option</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WITH_DAQIRI_BACKEND</span></code></p></td>
+<td><p>Build <code class="docutils literal notranslate"><span class="pre">libiio-daqiri.so</span></code>. Off by default. Linux only; configuration stops unless <code class="docutils literal notranslate"><span class="pre">BUILD_SHARED_LIBS</span></code> and <code class="docutils literal notranslate"><span class="pre">WITH_MODULES</span></code> are on.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">WITH_MODULES</span></code></p></td>
+<td><p>Load backends as modules (<code class="docutils literal notranslate"><span class="pre">libiio-*.so</span></code>). Required by the above.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CMAKE_PREFIX_PATH</span></code></p></td>
+<td><p>Where <code class="docutils literal notranslate"><span class="pre">find_package(daqiri)</span></code> finds the DAQIRI install prefix.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CUDAToolkit_ROOT</span></code></p></td>
+<td><p>Where <code class="docutils literal notranslate"><span class="pre">find_package(CUDAToolkit)</span></code> finds the CUDA toolkit. The CUDA language itself is not enabled, so no <code class="docutils literal notranslate"><span class="pre">CMAKE_CUDA_COMPILER</span></code> is needed.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">IIO_MODULES_DIR_OVERRIDE</span></code></p></td>
+<td><p>Advanced. Replaces the directory the library looks in for modules (default <code class="docutils literal notranslate"><span class="pre">&lt;libdir&gt;/libiio/</span></code>). Test builds in the build tree set it to the build directory, where all modules are written; leave it unset for builds that are installed.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>At run time <code class="docutils literal notranslate"><span class="pre">libdaqiri.so</span></code> and the CUDA runtime must be resolvable. The build
+tree RUNPATH covers them; an installed module needs <code class="docutils literal notranslate"><span class="pre">LD_LIBRARY_PATH</span></code> (or an
+<code class="docutils literal notranslate"><span class="pre">ldconfig</span></code> entry) that includes the DAQIRI <code class="docutils literal notranslate"><span class="pre">lib</span></code> directory, unless DAQIRI is in
+a system prefix.</p>
+</section>
+<section id="uri">
+<h2>URI<a class="headerlink" href="#uri" title="Link to this heading"></a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">daqiri</span><span class="p">:</span><span class="o">&lt;</span><span class="n">host</span><span class="o">&gt;</span><span class="p">[:</span><span class="n">port</span><span class="p">][,</span><span class="n">key</span><span class="o">=</span><span class="n">value</span><span class="p">]</span><span class="o">*</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">&lt;host&gt;</span></code> is the address of the board running <code class="docutils literal notranslate"><span class="pre">iiod</span></code>; the optional <code class="docutils literal notranslate"><span class="pre">port</span></code> is
+its management port (default 30431). The options follow, separated by commas.
+Unknown keys, and values that do not parse, make context creation fail with
+<code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code>.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Key</p></th>
+<th class="head"><p>Values</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">data</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code>, <code class="docutils literal notranslate"><span class="pre">udp</span></code>, <code class="docutils literal notranslate"><span class="pre">tcp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
+<td><p>Data path of the buffers, see <a class="reference internal" href="#daqiri-data-paths">Data paths</a>. <code class="docutils literal notranslate"><span class="pre">auto</span></code>: UDP when the server advertises UDP sample mode, accepts the probe at open and a DAQIRI configuration is set, otherwise TCP. <code class="docutils literal notranslate"><span class="pre">udp</span></code>: UDP or the buffer does not open. <code class="docutils literal notranslate"><span class="pre">tcp</span></code>: never UDP.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">yaml</span></code></p></td>
+<td><p>path</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">$IIO_DAQIRI_YAML</span></code></p></td>
+<td><p>DAQIRI configuration. Needed for UDP sample mode only.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">udp_dst</span></code></p></td>
+<td><p>IPv4 address</p></td>
+<td><p>derived from the YAML, see <a class="reference internal" href="#daqiri-udp-endpoint">Where the datagrams go</a></p></td>
+<td><p>Where the server sends the datagrams. <code class="docutils literal notranslate"><span class="pre">0.0.0.0</span></code> is refused.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mem</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">host</span></code>, <code class="docutils literal notranslate"><span class="pre">pinned</span></code>, <code class="docutils literal notranslate"><span class="pre">device</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">host</span></code></p></td>
+<td><p>Memory of the blocks. <code class="docutils literal notranslate"><span class="pre">pinned</span></code> is <code class="docutils literal notranslate"><span class="pre">cudaHostAlloc</span></code> memory. <code class="docutils literal notranslate"><span class="pre">device</span></code> is not supported in this phase.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gpu</span></code></p></td>
+<td><p>CUDA ordinal</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>Accepted and checked (a non-negative integer) but without effect for now: <code class="docutils literal notranslate"><span class="pre">mem=pinned</span></code> memory is portable (<code class="docutils literal notranslate"><span class="pre">cudaHostAllocPortable</span></code>), usable from every GPU, and <code class="docutils literal notranslate"><span class="pre">mem=device</span></code> is refused (<code class="docutils literal notranslate"><span class="pre">-ENOTSUP</span></code> when a UDP buffer opens).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">iface</span></code></p></td>
+<td><p>name or address</p></td>
+<td><p>the first interface of the YAML</p></td>
+<td><p>Which <code class="docutils literal notranslate"><span class="pre">interfaces:</span></code> entry of the YAML to receive on.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rxq</span></code></p></td>
+<td><p>queue id</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>Receive queue of that interface.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">lossy</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>Lost datagrams in UDP sample mode: <code class="docutils literal notranslate"><span class="pre">0</span></code> fails the block (<code class="docutils literal notranslate"><span class="pre">-EIO</span></code>), <code class="docutils literal notranslate"><span class="pre">1</span></code> zero-fills exactly the lost payloads and goes on (up to 1024 lost datagrams; host overruns are flagged, not filled; see <a class="reference internal" href="#daqiri-block-errors">Block errors and losses</a>). Readable and writable at run time as the <code class="docutils literal notranslate"><span class="pre">daqiri_lossy</span></code> buffer attribute.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">data_port</span></code></p></td>
+<td><p>port</p></td>
+<td><p>the management port</p></td>
+<td><p>TCP port of each buffer’s own <code class="docutils literal notranslate"><span class="pre">iiod</span></code> connection, on both data paths.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">poll</span></code></p></td>
+<td><p>microseconds</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">200</span></code></p></td>
+<td><p>Idle wait of the receive thread when the queue is empty, see below.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rcvbuf</span></code></p></td>
+<td><p>bytes, <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">2147483647</span></code></p></td>
+<td><p>from the YAML, see <a class="reference internal" href="#daqiri-rcvbuf">The socket’s receive buffer</a></p></td>
+<td><p>Receive buffer to ask for the socket of a socket engine queue. <code class="docutils literal notranslate"><span class="pre">0</span></code> asks for nothing: the socket keeps the kernel’s default. Read back as the <code class="docutils literal notranslate"><span class="pre">daqiri_rx_socket_buffer</span></code> buffer attribute. Parsed as C does (<code class="docutils literal notranslate"><span class="pre">strtoul()</span></code> base 0): <code class="docutils literal notranslate"><span class="pre">0x</span></code> is hex, and a leading <code class="docutils literal notranslate"><span class="pre">0</span></code> makes the rest octal (<code class="docutils literal notranslate"><span class="pre">rcvbuf=010</span></code> is 8 bytes).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">IIO_DAQIRI_YAML</span></code> is the fallback for <code class="docutils literal notranslate"><span class="pre">yaml</span></code>; a <code class="docutils literal notranslate"><span class="pre">yaml=</span></code> in the URI wins.</p>
+<p><code class="docutils literal notranslate"><span class="pre">poll</span></code> trades CPU for idle latency. The receive thread spins briefly, then
+waits up to <code class="docutils literal notranslate"><span class="pre">poll</span></code> microseconds before looking at the queue again. With
+<code class="docutils literal notranslate"><span class="pre">ppoll</span></code> the idle wait at 50 us costs about 13% of a core; 200 us keeps the
+worst-case idle latency well below the engine’s 64-packet queue at 1G rates.
+Use a smaller value at higher packet rates. <code class="docutils literal notranslate"><span class="pre">poll=0</span></code> never sleeps.</p>
+<p>Example:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">iio_attr</span> <span class="o">-</span><span class="n">u</span> <span class="s2">"daqiri:192.168.2.1,data=udp,yaml=/etc/daqiri/1g.yaml"</span> <span class="o">-</span><span class="n">b</span> <span class="n">cf</span><span class="o">-</span><span class="n">ad9361</span><span class="o">-</span><span class="n">lpc</span>
+</pre></div>
+</div>
+</section>
+<section id="daqiri-data-paths">
+<span id="data-paths"></span><h2>Data paths<a class="headerlink" href="#daqiri-data-paths" title="Link to this heading"></a></h2>
+<p>When a buffer is opened, <code class="docutils literal notranslate"><span class="pre">data=</span></code>, what the server advertises and, for UDP, the
+server’s answer to a probe decide its data path, which <code class="docutils literal notranslate"><span class="pre">daqiri_data_path</span></code>
+then shows. A server offers UDP sample mode with the context attribute
+<code class="docutils literal notranslate"><span class="pre">iiod,udp-stream</span></code> (value <code class="docutils literal notranslate"><span class="pre">1</span></code>) on a binary-protocol connection; the backend
+only sends the setup command to such a server, because a stock <code class="docutils literal notranslate"><span class="pre">iiod</span></code> drops
+the connection on a command it does not know.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">data=</span></code></p></th>
+<th class="head"><p>Server advertises UDP sample mode</p></th>
+<th class="head"><p>Server does not</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
+<td><p>UDP for input buffers, if a DAQIRI configuration is set and the server accepts the probe; otherwise TCP</p></td>
+<td><p>TCP</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">udp</span></code></p></td>
+<td><p>UDP; without a DAQIRI configuration the open fails with <code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code>, and a refused probe fails it with <code class="docutils literal notranslate"><span class="pre">-ENOTSUP</span></code></p></td>
+<td><p>The open fails with <code class="docutils literal notranslate"><span class="pre">-ENOTSUP</span></code>; the context stays usable</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tcp</span></code></p></td>
+<td><p>TCP</p></td>
+<td><p>TCP</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Output buffers always stream over TCP with <code class="docutils literal notranslate"><span class="pre">data=auto</span></code>; <code class="docutils literal notranslate"><span class="pre">data=udp</span></code> refuses
+them with <code class="docutils literal notranslate"><span class="pre">-ENOTSUP</span></code>.</p>
+<p>Every buffer has an <code class="docutils literal notranslate"><span class="pre">iiod</span></code> connection of its own, as with <code class="docutils literal notranslate"><span class="pre">ip:</span></code>, and opens the
+buffer on it with <code class="docutils literal notranslate"><span class="pre">OPEN_BUFFER</span></code>. A buffer that the table sends to UDP also
+gets a receive queue of the DAQIRI engine (one buffer per queue), and right
+after <code class="docutils literal notranslate"><span class="pre">OPEN_BUFFER</span></code> it sends one <strong>probing setup</strong>, which asks the server
+whether it can stream this buffer:</p>
+<ul class="simple">
+<li><p>the server refuses it (<code class="docutils literal notranslate"><span class="pre">-ENOTSUP</span></code>, <code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code> or <code class="docutils literal notranslate"><span class="pre">-EBUSY</span></code>): with
+<code class="docutils literal notranslate"><span class="pre">data=auto</span></code> the buffer streams over TCP on that connection, gives its queue
+back, and its <code class="docutils literal notranslate"><span class="pre">daqiri_data_path</span></code> reads <code class="docutils literal notranslate"><span class="pre">tcp</span></code>; with <code class="docutils literal notranslate"><span class="pre">data=udp</span></code> the open fails
+with <code class="docutils literal notranslate"><span class="pre">-ENOTSUP</span></code>, and the context stays usable;</p></li>
+<li><p>any other error fails the open: a transport failure, an answer that does not
+fit the request or the channels (<code class="docutils literal notranslate"><span class="pre">-EPROTO</span></code>, see below), or, with the socket
+engine, a source other than the YAML’s <code class="docutils literal notranslate"><span class="pre">remote_addr</span></code> (<code class="docutils literal notranslate"><span class="pre">-EADDRNOTAVAIL</span></code>).</p></li>
+</ul>
+<p>The probe’s stream is never used: every enable sets up a stream of its own.
+Once the open has settled the data path, it never changes; a refusal at a
+later enable fails that enable.</p>
+</section>
+<section id="daqiri-udp-sample-mode">
+<span id="udp-sample-mode"></span><h2>UDP sample mode<a class="headerlink" href="#daqiri-udp-sample-mode" title="Link to this heading"></a></h2>
+<p>The server sends the samples of an enabled receive buffer as UDP datagrams to
+the host, and DAQIRI delivers them to a receive thread of the backend, one
+thread per open buffer. Each datagram is a 16-byte header (version 1, flags,
+payload length, stream ID, 64-bit sequence number, all big-endian) followed by
+the samples, in the device’s own format and layout for the enabled channels,
+exactly as <code class="docutils literal notranslate"><span class="pre">iiod</span></code> sends them over TCP. The payload is copied into the blocks
+you queued unchanged, never byte-swapped, so any channel mask the server
+accepts works.</p>
+<section id="daqiri-udp-endpoint">
+<span id="where-the-datagrams-go"></span><h3>Where the datagrams go<a class="headerlink" href="#daqiri-udp-endpoint" title="Link to this heading"></a></h3>
+<p>The setup command asks the server for a destination address and port and a
+largest payload; the server answers with the stream ID, the payload size of
+every datagram and the source it sends from. The backend derives the request
+from the DAQIRI configuration, so the application sets nothing:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p>Socket engine</p></th>
+<th class="head"><p>Raw engines (ibverbs, DPDK)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Destination address</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">udp_dst=</span></code> if set, else the address of <code class="docutils literal notranslate"><span class="pre">local_addr</span></code>, else the local IPv4 address of the management connection</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">udp_dst=</span></code> if set, else the IPv4 address of the kernel’s network interface on the NIC (it answers the board’s ARP), else the <code class="docutils literal notranslate"><span class="pre">ipv4_dst</span></code> of the queue’s flow rule, else the local IPv4 address of the management connection</p></td>
+</tr>
+<tr class="row-odd"><td><p>Destination port</p></td>
+<td><p>The port of <code class="docutils literal notranslate"><span class="pre">local_addr</span></code></p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">udp_dst</span></code> of the first IPv4/UDP flow rule that steers to the queue</p></td>
+</tr>
+<tr class="row-even"><td><p>Source of the datagrams</p></td>
+<td><p>The engine connects its socket to <code class="docutils literal notranslate"><span class="pre">remote_addr</span></code>, so the kernel delivers nothing from another source: the source the server answers must be <code class="docutils literal notranslate"><span class="pre">remote_addr</span></code>, or the open or the enable fails with <code class="docutils literal notranslate"><span class="pre">-EADDRNOTAVAIL</span></code> (the error message names both addresses)</p></td>
+<td><p>Not pinned by the engine: a frame from another source than the one the setup answered counts as foreign and is dropped</p></td>
+</tr>
+<tr class="row-odd"><td><p>Largest payload</p></td>
+<td><p>The smallest of the queue’s buffer size, <code class="docutils literal notranslate"><span class="pre">max_payload_size</span></code> (if set) and the interface MTU less 28 bytes (IPv4 and UDP), then less the 16-byte datagram header</p></td>
+<td><p>The same, with the MTU of the NIC’s interface, after taking 46 bytes (Ethernet, one VLAN tag, IPv4 and UDP headers) off the buffer size, which holds the whole frame</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The MTU cap keeps every datagram whole on the wire: no IP fragmentation. The
+MTU is that of the interface that has <code class="docutils literal notranslate"><span class="pre">local_addr</span></code>’s address (socket engine) or
+of the NIC’s PCI device (raw engines); an MTU the backend cannot find does not
+cap. At an MTU of 9000 the backend asks for at most 8956 bytes
+(9000 - 28 - 16), and a server that sends whole 16-byte beats of whole samples
+answers 8944 for a 4-byte sample set. Without a port, or with no address to
+give, the open fails (<code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code>, <code class="docutils literal notranslate"><span class="pre">-EADDRNOTAVAIL</span></code>).</p>
+<p>The answer must fit: a payload size of zero, larger than the request, or that
+is not a whole number of samples of the enabled channels fails the open or the
+enable with <code class="docutils literal notranslate"><span class="pre">-EPROTO</span></code>. <code class="docutils literal notranslate"><span class="pre">tests/daqiri/resources/zcu102-socket.yaml</span></code> is a socket
+engine configuration for a board at 192.0.2.1 sending to a host at 192.0.2.2,
+both on UDP port 4991; its header comments on these rules.</p>
+</section>
+<section id="the-stream-s-lifecycle">
+<h3>The stream’s lifecycle<a class="headerlink" href="#the-stream-s-lifecycle" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Open:</strong> <code class="docutils literal notranslate"><span class="pre">OPEN_BUFFER</span></code>, then the probing setup, as above; on the socket
+engine, then the socket’s receive buffer is sized (see
+<a class="reference internal" href="#daqiri-rcvbuf">The socket’s receive buffer</a>).</p></li>
+<li><p><strong>Enable:</strong> a fresh setup (a new stream ID, the sequence from 0) and the same
+checks of its answer; at the first enable, the buffer’s block on the server
+(below); the receive thread programmed with the stream ID and payload size,
+and started; then <code class="docutils literal notranslate"><span class="pre">ENABLE_BUFFER</span></code>.</p></li>
+<li><p><strong>The block rule:</strong> libiio does not enable a buffer that has no block, and
+the blocks of a UDP buffer live on the host, so the first enable creates
+<strong>one block on the server</strong>, of one payload, which is never enqueued and is
+freed when the buffer is closed. A server that offers UDP sample mode
+accepts that <code class="docutils literal notranslate"><span class="pre">CREATE_BLOCK</span></code> and <code class="docutils literal notranslate"><span class="pre">FREE_BLOCK</span></code> and never gets a
+<code class="docutils literal notranslate"><span class="pre">TRANSFER_BLOCK</span></code> for the buffer.</p></li>
+<li><p><strong>Errors at enable:</strong> a setup that succeeded stays pending on the server
+until an enable uses it, so after any error between a successful setup and a
+successful <code class="docutils literal notranslate"><span class="pre">ENABLE_BUFFER</span></code> the backend sends <code class="docutils literal notranslate"><span class="pre">DISABLE_BUFFER</span></code>, which drops
+it, before it returns the error. A refused setup fails the enable with the
+server’s error and never falls back to TCP.</p></li>
+<li><p><strong>Disable:</strong> <code class="docutils literal notranslate"><span class="pre">DISABLE_BUFFER</span></code>. The server completes the datagram in
+progress before it answers, and datagrams may still be on their way: the
+receive thread goes on until the queue has delivered nothing for 20 ms,
+500 ms after the answer at most, then stops, and a block it had begun to
+fill starts over with the next stream. If <code class="docutils literal notranslate"><span class="pre">DISABLE_BUFFER</span></code> fails (a board
+answers <code class="docutils literal notranslate"><span class="pre">-ETIMEDOUT</span></code> when its sender did not drain), it is sent once more
+100 ms later; if that fails too the buffer is closed on the server
+(<code class="docutils literal notranslate"><span class="pre">CLOSE_BUFFER</span></code>), the error is returned and the queued blocks fail with it:
+the board may still be streaming. A later enable then fails with <code class="docutils literal notranslate"><span class="pre">-EBADF</span></code>.</p></li>
+<li><p><strong>Close:</strong> the receive thread is joined, the server-side block freed
+(<code class="docutils literal notranslate"><span class="pre">FREE_BLOCK</span></code>), the buffer closed (<code class="docutils literal notranslate"><span class="pre">CLOSE_BUFFER</span></code>) and the queue given back.</p></li>
+<li><p><strong>Cancel:</strong> the blocked dequeues return <code class="docutils literal notranslate"><span class="pre">-ECANCELED</span></code>, and neither the
+buffer’s connection nor its stream can be used again: the stream ends with
+<code class="docutils literal notranslate"><span class="pre">CLOSE_BUFFER</span></code>, when the buffer is closed.</p></li>
+</ul>
+</section>
+<section id="datagram-checks">
+<h3>Datagram checks<a class="headerlink" href="#datagram-checks" title="Link to this heading"></a></h3>
+<p>For each datagram the backend checks the Ethernet, IPv4 and UDP headers when
+the engine hands over raw frames, then the datagram header: another version,
+a datagram shorter than its header, or a payload length or size other than
+the stream’s payload size is malformed; another stream ID (or, on raw
+engines, another source) is foreign; both are dropped and counted. The 64-bit
+sequence number then tells exactly how many datagrams were lost, and which
+arrive late (reordered) or twice: those are dropped and counted, a late one
+taking back the loss it was counted as. Whether a datagram arrived before is
+known for the 1024 sequence numbers below the expected one; an older one counts
+as late.</p>
+<p>One buffer has one stream and one <code class="docutils literal notranslate"><span class="pre">(interface,</span> <span class="pre">queue)</span></code>. Blocks must be filled
+completely: a dequeued RX block always holds the full block size, which must
+be a whole number of samples.</p>
+</section>
+<section id="daqiri-block-errors">
+<span id="block-errors-and-losses"></span><h3>Block errors and losses<a class="headerlink" href="#daqiri-block-errors" title="Link to this heading"></a></h3>
+<p>Block errors are returned by <code class="docutils literal notranslate"><span class="pre">iio_block_dequeue()</span></code>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">-EIO</span></code>: data was lost before the data that follows (a gap with <code class="docutils literal notranslate"><span class="pre">lossy=0</span></code>, a
+gap too large to zero-fill, or a host overrun, see below). The stream
+resynchronises: the datagram after the loss starts the next block.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-ECANCELED</span></code> after a cancel, and <code class="docutils literal notranslate"><span class="pre">-ETIMEDOUT</span></code> when nothing arrived in the
+context timeout (the block stays queued).</p></li>
+<li><p>Other negative error codes: a payload larger than a block can take
+(<code class="docutils literal notranslate"><span class="pre">-ENOBUFS</span></code>), a failure of the engine or of memory, or the error of a
+<code class="docutils literal notranslate"><span class="pre">DISABLE_BUFFER</span></code> that failed twice.</p></li>
+</ul>
+<p>A payload size that is not a whole number of samples is not a block error:
+the open or the enable fails with <code class="docutils literal notranslate"><span class="pre">-EPROTO</span></code>.</p>
+<p>Losses: with <code class="docutils literal notranslate"><span class="pre">lossy=0</span></code> a gap fails one block with <code class="docutils literal notranslate"><span class="pre">-EIO</span></code>, however many
+datagrams it spans. With <code class="docutils literal notranslate"><span class="pre">lossy=1</span></code> a gap is zero-filled, one payload’s worth
+of zeros per lost datagram, so the samples that follow stay at their place in
+the stream (the zeros may span several blocks). The zero-fill is capped at
+1024 lost datagrams: a larger gap is a resynchronisation instead and fails a
+block with <code class="docutils literal notranslate"><span class="pre">-EIO</span></code> even with <code class="docutils literal notranslate"><span class="pre">lossy=1</span></code>; when no block is queued as it happens,
+the first block that a later datagram finds fails.</p>
+<p>If no block is queued when a datagram arrives the datagram is dropped and
+<code class="docutils literal notranslate"><span class="pre">daqiri_rx_dropped_no_block</span></code> counts it: keep enough blocks queued for your
+datagram rate.</p>
+<p>Such a host overrun is a gap of unknown size in the data you receive, and is
+reported like one: the first block that a datagram finds after the drops
+fails with <code class="docutils literal notranslate"><span class="pre">-EIO</span></code> (<code class="docutils literal notranslate"><span class="pre">lossy=0</span></code>) and the datagram starts the next block, or, with
+<code class="docutils literal notranslate"><span class="pre">lossy=1</span></code>, the block is counted in <code class="docutils literal notranslate"><span class="pre">daqiri_blocks_with_gaps</span></code> but not
+zero-filled (the backend does not know how many samples a block would have
+held), so overrun gaps are flagged, not filled. With <code class="docutils literal notranslate"><span class="pre">lossy=0</span></code> a block that
+dequeues successfully therefore never hides an overrun before its data; with
+<code class="docutils literal notranslate"><span class="pre">lossy=1</span></code> only <code class="docutils literal notranslate"><span class="pre">daqiri_blocks_with_gaps</span></code> tells of it. Each overrun counts once
+in <code class="docutils literal notranslate"><span class="pre">daqiri_rx_overrun_events</span></code>, however many datagrams it dropped. Drops after
+the <code class="docutils literal notranslate"><span class="pre">-EIO</span></code> block, before any datagram reached a block again, are part of the
+same overrun and fail no further block, so an application that queues one
+block at a time during an overrun still receives data.</p>
+</section>
+<section id="daqiri-rcvbuf">
+<span id="the-socket-s-receive-buffer"></span><h3>The socket’s receive buffer<a class="headerlink" href="#daqiri-rcvbuf" title="Link to this heading"></a></h3>
+<p>When the receive thread falls behind, the socket engine stops taking
+datagrams from its socket once its queue’s packet buffers are all in use, and
+the kernel then holds what arrives in the socket’s receive buffer, up to its
+size, and drops the rest. Those drops happen before the backend sees the
+datagrams: they show as <code class="docutils literal notranslate"><span class="pre">daqiri_rx_lost_packets</span></code> (and in the <code class="docutils literal notranslate"><span class="pre">RcvbufErrors</span></code>
+of <code class="docutils literal notranslate"><span class="pre">/proc/net/snmp</span></code>). DAQIRI sets <code class="docutils literal notranslate"><span class="pre">SO_REUSEADDR</span></code> on the socket but not its
+size, so the socket starts with <code class="docutils literal notranslate"><span class="pre">net.core.rmem_default</span></code> bytes (212992 on most
+hosts, some 16 datagrams of 9000 bytes), and the backend sizes it when a UDP
+buffer opens, before its first enable:</p>
+<ul class="simple">
+<li><p>Without <code class="docutils literal notranslate"><span class="pre">rcvbuf=</span></code>, it asks for the bytes of the queue’s packet buffers,
+<code class="docutils literal notranslate"><span class="pre">num_bufs</span> <span class="pre">*</span> <span class="pre">buf_size</span></code> of its memory region, at least 4 MiB and at most
+64 MiB. With <code class="docutils literal notranslate"><span class="pre">rcvbuf=&lt;bytes&gt;</span></code> it asks for that.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rcvbuf=0</span></code> asks for nothing and looks nothing up: the socket keeps the
+kernel’s default, nothing is logged, and <code class="docutils literal notranslate"><span class="pre">daqiri_rx_socket_buffer</span></code> reads 0.</p></li>
+<li><p>It asks through DAQIRI: <code class="docutils literal notranslate"><span class="pre">socket_get_server_conn_id()</span></code> for the YAML’s
+<code class="docutils literal notranslate"><span class="pre">local_addr</span></code>, then <code class="docutils literal notranslate"><span class="pre">socket_get_port_queue()</span></code> to check that the connection
+is this queue’s (DAQIRI keys its server sockets by address alone), then
+<code class="docutils literal notranslate"><span class="pre">socket_setsockopt()</span></code> with <code class="docutils literal notranslate"><span class="pre">SO_RCVBUF</span></code>, which the kernel caps at
+<code class="docutils literal notranslate"><span class="pre">net.core.rmem_max</span></code>. When the kernel granted less than that and the process
+may force it (<code class="docutils literal notranslate"><span class="pre">CAP_NET_ADMIN</span></code> in the initial user namespace, found by trying
+on a socket of its own), it asks again with <code class="docutils literal notranslate"><span class="pre">SO_RCVBUFFORCE</span></code>.</p></li>
+<li><p>It reads back what the kernel made of it into <code class="docutils literal notranslate"><span class="pre">daqiri_rx_socket_buffer</span></code>. The
+kernel reports twice what it granted (the other half is its bookkeeping), so
+asking for 4 MiB shows 8388608 when <code class="docutils literal notranslate"><span class="pre">net.core.rmem_max</span></code> allows 4 MiB.
+DAQIRI has no <code class="docutils literal notranslate"><span class="pre">getsockopt()</span></code>: the backend finds the socket among the
+process’s file descriptors (the one IPv4 UDP socket bound to <code class="docutils literal notranslate"><span class="pre">local_addr</span></code>,
+and connected to <code class="docutils literal notranslate"><span class="pre">remote_addr</span></code> when the YAML has one) and reads it through
+a duplicate.</p></li>
+<li><p>When the kernel granted less than was asked for (it reports less than
+twice that), the backend logs a warning (the buffer still opens) that names
+<code class="docutils literal notranslate"><span class="pre">net.core.rmem_max</span></code> and <code class="docutils literal notranslate"><span class="pre">rcvbuf=</span></code>. A failure to set or read the size is a
+warning too. With two interfaces of the YAML on the same <code class="docutils literal notranslate"><span class="pre">local_addr</span></code>, DAQIRI
+may answer the other interface’s connection; the backend then leaves the
+size alone and its warning says so.</p></li>
+</ul>
+<p>On the host, let unprivileged processes have the size: set
+<code class="docutils literal notranslate"><span class="pre">net.core.rmem_max</span></code> to at least what the backend asks for, for example
+<code class="docutils literal notranslate"><span class="pre">sysctl</span> <span class="pre">-w</span> <span class="pre">net.core.rmem_max=67108864</span></code> (64 MiB, the most the default asks
+for), and persist it in <code class="docutils literal notranslate"><span class="pre">/etc/sysctl.d/</span></code>. Inside a network namespace (a
+container) <code class="docutils literal notranslate"><span class="pre">net.core.rmem_*</span></code> are read-only: set them on the host. Raw engines
+(DPDK, ibverbs) have no socket and are left alone, as is the TCP data path.
+The size stays with the socket, which lives as long as the engine: a later
+buffer of the same process with <code class="docutils literal notranslate"><span class="pre">rcvbuf=0</span></code> keeps what an earlier one set.</p>
+</section>
+</section>
+<section id="tcp-data-path">
+<h2>TCP data path<a class="headerlink" href="#tcp-data-path" title="Link to this heading"></a></h2>
+<p>The data plane is the stock <code class="docutils literal notranslate"><span class="pre">iiod</span></code> binary protocol on the buffer’s own TCP
+connection, so unchanged boards running <code class="docutils literal notranslate"><span class="pre">iiod</span></code> work, and DAQIRI is not used.
+It gives one URI family and the same benchmark tool as UDP sample mode.
+Boards whose <code class="docutils literal notranslate"><span class="pre">iiod</span></code> only speaks the legacy ASCII protocol are served by the
+library’s fallback, without native blocks.</p>
+</section>
+<section id="counters">
+<h2>Counters<a class="headerlink" href="#counters" title="Link to this heading"></a></h2>
+<p>Every input buffer of a <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code> context has these buffer attributes (read
+them with <code class="docutils literal notranslate"><span class="pre">iio_buffer_find_attr()</span></code>, or the <code class="docutils literal notranslate"><span class="pre">iio_attr</span></code> utility). They are
+listed after the buffer’s own attributes, which keep the server’s order and
+indices (<code class="docutils literal notranslate"><span class="pre">iio_buffer_get_attr()</span></code>, <code class="docutils literal notranslate"><span class="pre">iio_info</span></code>); this is why a <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code>
+context cannot be served through <code class="docutils literal notranslate"><span class="pre">iiod</span> <span class="pre">-u</span></code> (see
+<a class="reference internal" href="#daqiri-limitations">Limitations</a>). A buffer that
+streams over TCP, or one not open, answers <code class="docutils literal notranslate"><span class="pre">daqiri_data_path</span></code> and the
+defaults of the others (zeros, and the options it would start with).
+Counters count from the opening of the buffer, and datagrams that arrived
+before the stream was started are dropped, not counted.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Attribute</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_data_path</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">udp</span></code> or <code class="docutils literal notranslate"><span class="pre">tcp</span></code>: the data path of the open buffer, or the one the decision table would give it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_packets</span></code></p></td>
+<td><p>Datagrams of the stream delivered to the assembler.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_bytes</span></code></p></td>
+<td><p>Payload bytes of those datagrams.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_lost_packets</span></code></p></td>
+<td><p>Datagrams missing from the sequence (a late one that shows up afterwards is taken off again).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_gap_events</span></code></p></td>
+<td><p>Number of gaps (one gap may span several datagrams).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_dropped_no_block</span></code></p></td>
+<td><p>Datagrams dropped because no block was queued.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_overrun_events</span></code></p></td>
+<td><p>Host overruns: times datagrams started being dropped for lack of a queued block after one had been delivered (one per episode, not per datagram). Each one fails (<code class="docutils literal notranslate"><span class="pre">lossy=0</span></code>) or flags (<code class="docutils literal notranslate"><span class="pre">lossy=1</span></code>) the next block.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_foreign_packets</span></code></p></td>
+<td><p>Datagrams of another stream ID, or on raw engines from another source than the setup answered, dropped.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_malformed</span></code></p></td>
+<td><p>Datagrams of another version, shorter than their header, or whose payload length or size is not the stream’s payload size, dropped.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_late_packets</span></code></p></td>
+<td><p>Datagrams that arrived after a later one (reordered), dropped.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_duplicate_packets</span></code></p></td>
+<td><p>Datagrams that arrived before, dropped.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_l2_rejected</span></code></p></td>
+<td><p>Raw engines: frames that are not Ethernet (at most one VLAN tag) / IPv4 without options or fragments / UDP with consistent lengths, dropped before the datagram header is looked at.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_l2_last_reason</span></code></p></td>
+<td><p>Why the last of those was rejected (<code class="docutils literal notranslate"><span class="pre">truncated</span></code>, <code class="docutils literal notranslate"><span class="pre">not-ipv4</span></code>, <code class="docutils literal notranslate"><span class="pre">qinq</span></code>, <code class="docutils literal notranslate"><span class="pre">bad-ihl</span></code>, <code class="docutils literal notranslate"><span class="pre">not-udp</span></code>, <code class="docutils literal notranslate"><span class="pre">fragment</span></code>, <code class="docutils literal notranslate"><span class="pre">bad-ip-len</span></code>, <code class="docutils literal notranslate"><span class="pre">bad-udp-len</span></code>); <code class="docutils literal notranslate"><span class="pre">none</span></code> while nothing was.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_vlan_packets</span></code></p></td>
+<td><p>Raw engines: accepted frames that carried a VLAN tag.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_hds_packets</span></code></p></td>
+<td><p>Raw engines: frames that passed the header checks and came in two segments (header-data split). A frame whose first segment does not hold all the headers and the datagram header counts in <code class="docutils literal notranslate"><span class="pre">daqiri_rx_malformed</span></code>, and here as well when it holds the Ethernet/IPv4/UDP headers.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_zero_filled_bytes</span></code></p></td>
+<td><p>Bytes zero-filled for lost datagrams (<code class="docutils literal notranslate"><span class="pre">lossy=1</span></code>).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_blocks_completed</span></code></p></td>
+<td><p>Blocks filled.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_blocks_failed</span></code></p></td>
+<td><p>Blocks completed with an error (<code class="docutils literal notranslate"><span class="pre">-EIO</span></code>, …); cancelled blocks are not counted.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_blocks_with_gaps</span></code></p></td>
+<td><p>Blocks that report a loss: every block failed with <code class="docutils literal notranslate"><span class="pre">-EIO</span></code> for a gap, a resynchronisation or a host overrun, and, with <code class="docutils literal notranslate"><span class="pre">lossy=1</span></code>, every block flagged for an overrun, or holding zero-fill.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_stream_id</span></code></p></td>
+<td><p>Stream ID from the setup of the last enable (hex); <code class="docutils literal notranslate"><span class="pre">0</span></code> before the first. The probe’s is never shown.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_last_error</span></code></p></td>
+<td><p>Last error, as a negative errno (0 if none).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_lossy</span></code></p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">lossy</span></code> setting. Read/write.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_mem_domain</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">host</span></code>, <code class="docutils literal notranslate"><span class="pre">pinned</span></code> or <code class="docutils literal notranslate"><span class="pre">device</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_engine_kind</span></code></p></td>
+<td><p>DAQIRI engine in use: <code class="docutils literal notranslate"><span class="pre">socket</span></code>, <code class="docutils literal notranslate"><span class="pre">dpdk</span></code> or <code class="docutils literal notranslate"><span class="pre">ibverbs</span></code>; <code class="docutils literal notranslate"><span class="pre">none</span></code> over TCP.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">daqiri_rx_socket_buffer</span></code></p></td>
+<td><p>Socket engine: the receive buffer of the queue’s socket in bytes, as the kernel reported it (twice what it granted) when the buffer opened, see <a class="reference internal" href="#daqiri-rcvbuf">The socket’s receive buffer</a>. A size, not a counter. <code class="docutils literal notranslate"><span class="pre">0</span></code> with <code class="docutils literal notranslate"><span class="pre">rcvbuf=0</span></code>, on raw engines, over TCP, or when it could not be read.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The context also has the static attributes <code class="docutils literal notranslate"><span class="pre">uri</span></code>, <code class="docutils literal notranslate"><span class="pre">ip,ip-addr</span></code>, <code class="docutils literal notranslate"><span class="pre">daqiri,yaml</span></code>,
+<code class="docutils literal notranslate"><span class="pre">daqiri,data</span></code>, <code class="docutils literal notranslate"><span class="pre">daqiri,mem</span></code>, <code class="docutils literal notranslate"><span class="pre">daqiri,engine</span></code> and <code class="docutils literal notranslate"><span class="pre">daqiri,version</span></code>.</p>
+</section>
+<section id="measuring">
+<h2>Measuring<a class="headerlink" href="#measuring" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">iio_daqiri_bench</span></code> queues blocks, receives for a given time and prints the
+data path the buffer took (<code class="docutils literal notranslate"><span class="pre">daqiri_data_path</span></code>), the rate, dequeue latency
+percentiles, CPU use and the counters above (as the difference over the run).
+It only uses the public API, so it runs against <code class="docutils literal notranslate"><span class="pre">ip:</span></code> as well:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">iio_daqiri_bench</span> <span class="o">-</span><span class="n">u</span> <span class="s2">"daqiri:192.168.2.1,data=udp,yaml=1g.yaml"</span> \
+    <span class="o">-</span><span class="n">d</span> <span class="n">cf</span><span class="o">-</span><span class="n">ad9361</span><span class="o">-</span><span class="n">lpc</span> <span class="o">-</span><span class="n">c</span> <span class="n">voltage0</span><span class="p">,</span><span class="n">voltage1</span> <span class="o">-</span><span class="n">s</span> <span class="mi">8944</span> <span class="o">-</span><span class="n">n</span> <span class="mi">64</span> <span class="o">-</span><span class="n">T</span> <span class="mi">10</span> \
+    <span class="o">--</span><span class="n">check</span> <span class="n">ramp</span> <span class="o">-</span><span class="n">j</span> <span class="n">perf</span><span class="o">.</span><span class="n">json</span>
+<span class="n">iio_daqiri_bench</span> <span class="o">-</span><span class="n">u</span> <span class="n">ip</span><span class="p">:</span><span class="mf">192.168.2.1</span> <span class="o">-</span><span class="n">d</span> <span class="n">cf</span><span class="o">-</span><span class="n">ad9361</span><span class="o">-</span><span class="n">lpc</span> <span class="o">-</span><span class="n">s</span> <span class="mi">65536</span> <span class="o">-</span><span class="n">T</span> <span class="mi">10</span>
+</pre></div>
+</div>
+<p>See <code class="docutils literal notranslate"><span class="pre">man</span> <span class="pre">iio_daqiri_bench</span></code>. At tens of thousands of blocks per second the
+default of 8 blocks is only a fraction of a millisecond of buffering, and a
+scheduling hiccup of the application shows up as <code class="docutils literal notranslate"><span class="pre">daqiri_rx_dropped_no_block</span></code>:
+raise <code class="docutils literal notranslate"><span class="pre">-n</span></code>.</p>
+</section>
+<section id="daqiri-reference-server">
+<span id="reference-server-iiod-emu-udp"></span><h2>Reference server: <code class="docutils literal notranslate"><span class="pre">iiod-emu</span> <span class="pre">--udp</span></code><a class="headerlink" href="#daqiri-reference-server" title="Link to this heading"></a></h2>
+<p>libiio’s emulator serves UDP sample mode for tests, on Linux only. With
+<code class="docutils literal notranslate"><span class="pre">--udp</span></code> it advertises <code class="docutils literal notranslate"><span class="pre">iiod,udp-stream</span></code>, answers the setup command and, once a
+buffer is enabled, sends the bytes of the device’s <code class="docutils literal notranslate"><span class="pre">&lt;device&gt;_buf&lt;n&gt;.bin</span></code> sample
+file (next to the XML) as datagrams, over and over: an endless byte stream that
+wraps around in the middle of a datagram, as the emulator’s TCP path serves
+the same file. The payload size is the largest multiple of 16 bytes and of the
+sample set that is at most the backend’s limit and 9200 bytes.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Option</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--udp</span></code></p></td>
+<td><p>Serve UDP sample mode.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--udp-from</span> <span class="pre">&lt;ip:port&gt;</span></code></p></td>
+<td><p>Send from there, default <code class="docutils literal notranslate"><span class="pre">127.0.0.1:25102</span></code>: the <code class="docutils literal notranslate"><span class="pre">remote_addr</span></code> of <code class="docutils literal notranslate"><span class="pre">tests/daqiri/resources/socket-udp-loopback.yaml</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--udp-pps</span> <span class="pre">&lt;n&gt;</span></code></p></td>
+<td><p>Datagrams per second, copies included; <code class="docutils literal notranslate"><span class="pre">0</span></code> (the default) sends as fast as possible.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--udp-drop-every</span> <span class="pre">&lt;n&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">--udp-drop-list</span> <span class="pre">&lt;a,b,...&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">--udp-drop-prob</span> <span class="pre">&lt;p&gt;</span></code> with <code class="docutils literal notranslate"><span class="pre">--udp-seed</span> <span class="pre">&lt;s&gt;</span></code></p></td>
+<td><p>Drop datagrams: they keep their sequence numbers, so that the host sees the gap.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--udp-reorder-window</span> <span class="pre">&lt;k&gt;</span></code></p></td>
+<td><p>Send datagram mk just before mk-1, for every m.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--udp-dup-every</span> <span class="pre">&lt;n&gt;</span></code></p></td>
+<td><p>Send datagrams n-1, 2n-1, … twice in a row.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--udp-count</span> <span class="pre">&lt;n&gt;</span></code></p></td>
+<td><p>End the stream of an enable by itself after the datagram numbers 0 to n-1, the dropped ones included; nothing is sent then until the next enable.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--udp-json</span> <span class="pre">&lt;file&gt;</span></code></p></td>
+<td><p>The oracle: at every disable, and when <code class="docutils literal notranslate"><span class="pre">--udp-count</span></code> ends a stream, how many datagrams the last enable sent (copies included), dropped, reordered (pairs) and duplicated.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>On a loopback, against the loopback configuration:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">iiod</span><span class="o">-</span><span class="n">emu</span> <span class="o">--</span><span class="n">udp</span> <span class="o">--</span><span class="n">udp</span><span class="o">-</span><span class="n">pps</span> <span class="mi">2000</span> <span class="n">emu</span><span class="p">:</span><span class="n">tests</span><span class="o">/</span><span class="n">resources</span><span class="o">/</span><span class="n">xmls</span><span class="o">/</span><span class="n">fmcomms2</span><span class="o">.</span><span class="n">xml</span> <span class="o">&amp;</span>
+<span class="n">iio_daqiri_bench</span> \
+    <span class="o">-</span><span class="n">u</span> <span class="s2">"daqiri:127.0.0.1,data=udp,yaml=tests/daqiri/resources/socket-udp-loopback.yaml"</span> \
+    <span class="o">-</span><span class="n">d</span> <span class="n">cf</span><span class="o">-</span><span class="n">ad9361</span><span class="o">-</span><span class="n">lpc</span> <span class="o">-</span><span class="n">c</span> <span class="n">voltage0</span><span class="p">,</span><span class="n">voltage1</span> <span class="o">-</span><span class="n">s</span> <span class="mi">9200</span> <span class="o">-</span><span class="n">n</span> <span class="mi">64</span> <span class="o">-</span><span class="n">T</span> <span class="mi">3</span>
+</pre></div>
+</div>
+<p>The report shows <code class="docutils literal notranslate"><span class="pre">data_path</span> <span class="pre">udp</span></code> and, with no injection, every loss counter
+at zero; with <code class="docutils literal notranslate"><span class="pre">--udp-drop-every</span> <span class="pre">100</span></code>, <code class="docutils literal notranslate"><span class="pre">daqiri_rx_lost_packets</span></code> grows by what
+the emulator dropped. Unpaced, the emulator outruns a loopback socket and the
+host’s blocks, which shows as losses and overruns. Without <code class="docutils literal notranslate"><span class="pre">--udp</span></code> the
+emulator refuses the setup command with <code class="docutils literal notranslate"><span class="pre">-ENOTSUP</span></code> and logs it, as an <code class="docutils literal notranslate"><span class="pre">iiod</span></code>
+built from this libiio does (an older <code class="docutils literal notranslate"><span class="pre">iiod</span></code> drops the connection on a command
+it does not know); the backend never sends it there, since nothing is
+advertised.</p>
+</section>
+<section id="daqiri-performance">
+<span id="performance"></span><h2>Performance<a class="headerlink" href="#daqiri-performance" title="Link to this heading"></a></h2>
+<p>Measured on one board over two links, 10 Gbit/s and 1 Gbit/s. Most of the
+runs have every sample sent by software on the board’s ARM processor; two
+sets, <a class="reference internal" href="#daqiri-performance-pl">UDP sample mode from the PL</a> and
+<a class="reference internal" href="#daqiri-performance-paths">TCP and PL UDP on one boot</a>, have the FPGA frame
+and send the converter’s samples. Three things limit what these figures say:</p>
+<ul class="simple">
+<li><p><strong>The software UDP rows are the emulator, not <code class="docutils literal notranslate"><span class="pre">iiod</span></code>.</strong> <code class="docutils literal notranslate"><span class="pre">iiod</span></code> has the
+setup command and the provider hook, but no provider: it refuses the
+command. The only software sender is the reference server,
+<code class="docutils literal notranslate"><span class="pre">iiod-emu</span> <span class="pre">--udp</span></code>, so those rows are the emulator running on the board and
+sending its sample file, not converter data. Figures for a UDP provider in
+<code class="docutils literal notranslate"><span class="pre">iiod</span></code> come with the follow-up change that adds one. The TCP rows include
+the real <code class="docutils literal notranslate"><span class="pre">iiod</span></code> serving the converter.</p></li>
+<li><p><strong>On the 10 Gbit/s link the Ethernet MAC is in the PL.</strong> The board’s 10G
+ports are a Corundum NIC in the FPGA, which Linux drives as an ordinary
+network device (<code class="docutils literal notranslate"><span class="pre">mqnic</span></code>). In the software runs the PL takes no part in
+framing or sending samples: every byte still goes through the ARM’s network
+stack.</p></li>
+<li><p><strong>The PL sender is not part of libiio.</strong> It is a framer core in an FPGA
+design of its own (the <code class="docutils literal notranslate"><span class="pre">feat/iiod-udp-ad9081-zcu102</span></code> branch of that
+design), with a server on the board that answers the setup command by
+programming that core. Those rows measure this backend receiving from such
+a sender, not anything this repository ships for the board.</p></li>
+</ul>
+<section id="setup">
+<h3>Setup<a class="headerlink" href="#setup" title="Link to this heading"></a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p>10 Gbit/s link</p></th>
+<th class="head"><p>1 Gbit/s link</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Board</p></td>
+<td><p>ZCU102 rev 1.0 (Zynq UltraScale+, four Cortex-A53 at 1.2 GHz) with an AD9081-FMCA-EBZ, Kuiper 2023_R2_P1 userspace (32-bit)</p></td>
+<td><p>the same board</p></td>
+</tr>
+<tr class="row-odd"><td><p>Board image</p></td>
+<td><p>Linux 6.1.70 with the <code class="docutils literal notranslate"><span class="pre">mqnic</span></code> driver; the AD9081 reference design with a four-port Corundum NIC added on the SFP+ cages</p></td>
+<td><p>stock Kuiper image (Linux 6.1.70) and stock HDL</p></td>
+</tr>
+<tr class="row-even"><td><p>Board NIC</p></td>
+<td><p>Corundum <code class="docutils literal notranslate"><span class="pre">mqnic</span></code> port on SFP0, 10GBASE-R, RX and TX rings 1024, one interrupt (CPU 0), no TSO</p></td>
+<td><p>the PS Ethernet (<code class="docutils literal notranslate"><span class="pre">macb</span></code>), 1000 Mbit/s full duplex</p></td>
+</tr>
+<tr class="row-odd"><td><p>Host</p></td>
+<td><p>Intel Xeon E5-1650 (6 cores, 3.2 GHz), Ubuntu 24.04.4, Linux 7.0.0-38, <code class="docutils literal notranslate"><span class="pre">schedutil</span></code> governor, <code class="docutils literal notranslate"><span class="pre">net.core.rmem_max</span></code> 134217728, load average 0.4</p></td>
+<td><p>Intel Xeon W-2295 (18 cores), Ubuntu 24.04.5, Linux 7.0.0-42, <code class="docutils literal notranslate"><span class="pre">powersave</span></code> governor, <code class="docutils literal notranslate"><span class="pre">net.core.rmem_max</span></code> 268435456; not idle (load average 3 to 4)</p></td>
+</tr>
+<tr class="row-even"><td><p>Host NIC</p></td>
+<td><p>Intel XL710 (<code class="docutils literal notranslate"><span class="pre">i40e</span></code>) in 4x10G mode, one port, RX ring 8160, pause frames off</p></td>
+<td><p>Intel I219-LM (<code class="docutils literal notranslate"><span class="pre">e1000e</span></code>), RX ring 256</p></td>
+</tr>
+<tr class="row-odd"><td><p>Link</p></td>
+<td><p>one lane of a 3 m passive QSFP+ to 4x SFP+ breakout cable, no switch</p></td>
+<td><p>copper through the lab’s Ethernet switch, 0.17 ms round trip</p></td>
+</tr>
+<tr class="row-even"><td><p>MTU</p></td>
+<td><p>1500, and 9000 for the jumbo rows</p></td>
+<td><p>1500</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>On both links: libiio of this revision on the host (<code class="docutils literal notranslate"><span class="pre">RelWithDebInfo</span></code>), DAQIRI
+2026.7.0 socket engine, <code class="docutils literal notranslate"><span class="pre">mem=host</span></code>. On the board: the image’s <code class="docutils literal notranslate"><span class="pre">iiod</span></code> (libiio
+0.26), plus <code class="docutils literal notranslate"><span class="pre">iiod</span></code> and <code class="docutils literal notranslate"><span class="pre">iiod-emu</span></code> of this revision built on the board with
+GCC 10.2. Each run lasts 10 seconds; each row is the median of three runs
+unless it says otherwise.</p>
+<p>Converter runs read <code class="docutils literal notranslate"><span class="pre">axi-ad9081-rx-hpc</span></code>, all eight channels (16 bytes per
+sample set, 250 MSPS per channel at the converter). Emulator runs read
+<code class="docutils literal notranslate"><span class="pre">cf-ad9361-lpc</span></code>, <code class="docutils literal notranslate"><span class="pre">voltage0,voltage1</span></code> (4 bytes per sample), from
+<code class="docutils literal notranslate"><span class="pre">tests/resources/xmls/fmcomms2.xml</span></code> and its sample file.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># on the board</span>
+<span class="n">iiod</span> <span class="o">-</span><span class="n">p</span> <span class="mi">30433</span>                                   <span class="c1"># this revision's iiod</span>
+<span class="n">iiod</span><span class="o">-</span><span class="n">emu</span> <span class="o">-</span><span class="n">p</span> <span class="mi">30434</span> <span class="n">emu</span><span class="p">:</span><span class="n">fmcomms2</span><span class="o">.</span><span class="n">xml</span>              <span class="c1"># emulator, TCP</span>
+<span class="n">iiod</span><span class="o">-</span><span class="n">emu</span> <span class="o">-</span><span class="n">p</span> <span class="mi">30434</span> <span class="o">--</span><span class="n">udp</span> <span class="o">--</span><span class="n">udp</span><span class="o">-</span><span class="kn">from</span><span class="w"> </span><span class="o">&lt;</span><span class="n">board</span><span class="o">&gt;</span><span class="p">:</span><span class="mi">25102</span> <span class="o">--</span><span class="n">udp</span><span class="o">-</span><span class="n">pps</span> <span class="o">&lt;</span><span class="n">pps</span><span class="o">&gt;</span> \
+    <span class="o">--</span><span class="n">udp</span><span class="o">-</span><span class="n">json</span> <span class="n">oracle</span><span class="o">.</span><span class="n">json</span> <span class="n">emu</span><span class="p">:</span><span class="n">fmcomms2</span><span class="o">.</span><span class="n">xml</span>     <span class="c1"># emulator, UDP sample mode</span>
+
+<span class="c1"># on the host</span>
+<span class="n">iio_daqiri_bench</span> <span class="o">-</span><span class="n">u</span> <span class="n">ip</span><span class="p">:</span><span class="o">&lt;</span><span class="n">board</span><span class="o">&gt;</span><span class="p">[:</span><span class="n">port</span><span class="p">]</span> <span class="o">-</span><span class="n">d</span> <span class="o">&lt;</span><span class="n">device</span><span class="o">&gt;</span> <span class="o">-</span><span class="n">s</span> <span class="o">&lt;</span><span class="n">block</span><span class="o">&gt;</span> <span class="o">-</span><span class="n">n</span> <span class="o">&lt;</span><span class="n">blocks</span><span class="o">&gt;</span> <span class="o">-</span><span class="n">T</span> <span class="mi">10</span>
+<span class="n">iio_daqiri_bench</span> <span class="o">-</span><span class="n">u</span> <span class="s2">"daqiri:&lt;board&gt;[:port],data=tcp"</span> <span class="o">...</span>
+<span class="n">iio_daqiri_bench</span> <span class="o">-</span><span class="n">u</span> <span class="s2">"daqiri:&lt;board&gt;:30434,data=udp,lossy=1,yaml=&lt;yaml&gt;"</span> \
+    <span class="o">-</span><span class="n">d</span> <span class="n">cf</span><span class="o">-</span><span class="n">ad9361</span><span class="o">-</span><span class="n">lpc</span> <span class="o">-</span><span class="n">c</span> <span class="n">voltage0</span><span class="p">,</span><span class="n">voltage1</span> <span class="o">-</span><span class="n">s</span> <span class="o">&lt;</span><span class="n">block</span><span class="o">&gt;</span> <span class="o">-</span><span class="n">n</span> <span class="mi">64</span> <span class="o">-</span><span class="n">T</span> <span class="mi">10</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">&lt;yaml&gt;</span></code> is <code class="docutils literal notranslate"><span class="pre">tests/daqiri/resources/socket-udp-loopback-1472.yaml</span></code> with
+<code class="docutils literal notranslate"><span class="pre">local_addr</span></code> set to the host’s address, <code class="docutils literal notranslate"><span class="pre">remote_addr</span></code> to <code class="docutils literal notranslate"><span class="pre">&lt;board&gt;:25102</span></code> and
+<code class="docutils literal notranslate"><span class="pre">num_bufs</span></code> raised to 4096: 1456 sample bytes per datagram. The jumbo rows
+set <code class="docutils literal notranslate"><span class="pre">max_payload_size</span></code> to 8972 and <code class="docutils literal notranslate"><span class="pre">buf_size</span></code> to 9216: 8944 sample bytes per
+datagram. Host CPU is the <code class="docutils literal notranslate"><span class="pre">iio_daqiri_bench</span></code> process, in percent of one core.
+ARM CPU was read from <code class="docutils literal notranslate"><span class="pre">/proc/stat</span></code> and <code class="docutils literal notranslate"><span class="pre">/proc/&lt;pid&gt;/stat</span></code> on the board over
+six seconds of each run: “ARM busy” is the whole board, in cores of four;
+“server” is the server process alone. 64 blocks were queued, except against
+this revision’s <code class="docutils literal notranslate"><span class="pre">iiod</span></code>, which refuses a 33rd block on this kernel
+(<code class="docutils literal notranslate"><span class="pre">-EINVAL</span></code>): 32 there.</p>
+</section>
+<section id="tcp-from-iiod-on-the-arm-the-converter">
+<h3>TCP from <code class="docutils literal notranslate"><span class="pre">iiod</span></code> on the ARM (the converter)<a class="headerlink" href="#tcp-from-iiod-on-the-arm-the-converter" title="Link to this heading"></a></h3>
+<p>10 Gbit/s link, MTU 1500:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Server</p></th>
+<th class="head"><p>Block</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">ip:</span></code> Gbit/s</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">daqiri:</span></code> <code class="docutils literal notranslate"><span class="pre">data=tcp</span></code> Gbit/s</p></th>
+<th class="head"><p>ARM busy</p></th>
+<th class="head"><p>Server</p></th>
+<th class="head"><p>Host CPU</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">iiod</span></code> 0.26</p></td>
+<td><p>16 KiB</p></td>
+<td><p>0.12</p></td>
+<td><p>0.12</p></td>
+<td><p>1.7</p></td>
+<td><p>0.5</p></td>
+<td><p>17%</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">iiod</span></code> 0.26</p></td>
+<td><p>64 KiB</p></td>
+<td><p>0.25</p></td>
+<td><p>0.25</p></td>
+<td><p>1.9</p></td>
+<td><p>0.7</p></td>
+<td><p>14%</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">iiod</span></code> 0.26</p></td>
+<td><p>1 MiB</p></td>
+<td><p>0.44</p></td>
+<td><p>0.43</p></td>
+<td><p>2.2</p></td>
+<td><p>1.0</p></td>
+<td><p>11%</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">iiod</span></code> 1.1</p></td>
+<td><p>16 KiB</p></td>
+<td><p>0.29</p></td>
+<td><p>0.31</p></td>
+<td><p>2.5</p></td>
+<td><p>1.2</p></td>
+<td><p>27%</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">iiod</span></code> 1.1</p></td>
+<td><p>64 KiB</p></td>
+<td><p>0.40</p></td>
+<td><p>0.40</p></td>
+<td><p>2.3</p></td>
+<td><p>1.1</p></td>
+<td><p>19%</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">iiod</span></code> 1.1</p></td>
+<td><p>1 MiB</p></td>
+<td><p>0.45</p></td>
+<td><p>0.45</p></td>
+<td><p>2.2</p></td>
+<td><p>1.0</p></td>
+<td><p>10%</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With MTU 9000 and 1 MiB blocks over <code class="docutils literal notranslate"><span class="pre">ip:</span></code>, <code class="docutils literal notranslate"><span class="pre">iiod</span></code> 0.26 reached 0.47 Gbit/s
+and <code class="docutils literal notranslate"><span class="pre">iiod</span></code> 1.1 0.51 Gbit/s.</p>
+<p>1 Gbit/s link:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Server</p></th>
+<th class="head"><p>Block</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">ip:</span></code> Gbit/s</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">daqiri:</span></code> <code class="docutils literal notranslate"><span class="pre">data=tcp</span></code> Gbit/s</p></th>
+<th class="head"><p>ARM busy</p></th>
+<th class="head"><p>Server</p></th>
+<th class="head"><p>Host CPU</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">iiod</span></code> 0.26</p></td>
+<td><p>16 KiB</p></td>
+<td><p>0.19</p></td>
+<td><p>0.19</p></td>
+<td><p>2.0</p></td>
+<td><p>0.7</p></td>
+<td><p>17%</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">iiod</span></code> 0.26</p></td>
+<td><p>64 KiB</p></td>
+<td><p>0.28</p></td>
+<td><p>0.28</p></td>
+<td><p>2.0</p></td>
+<td><p>0.8</p></td>
+<td><p>15%</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">iiod</span></code> 0.26</p></td>
+<td><p>1 MiB</p></td>
+<td><p>0.44</p></td>
+<td><p>0.44</p></td>
+<td><p>2.3</p></td>
+<td><p>1.0</p></td>
+<td><p>17%</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">iiod</span></code> 1.1</p></td>
+<td><p>16 KiB</p></td>
+<td><p>0.29</p></td>
+<td><p>0.30</p></td>
+<td><p>2.5</p></td>
+<td><p>1.2</p></td>
+<td><p>22%</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">iiod</span></code> 1.1</p></td>
+<td><p>64 KiB</p></td>
+<td><p>0.40</p></td>
+<td><p>0.41</p></td>
+<td><p>2.4</p></td>
+<td><p>1.1</p></td>
+<td><p>19%</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">iiod</span></code> 1.1</p></td>
+<td><p>1 MiB</p></td>
+<td><p>0.45</p></td>
+<td><p>0.44</p></td>
+<td><p>2.2</p></td>
+<td><p>1.0</p></td>
+<td><p>15%</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">iiod</span></code> on the ARM saturates at about 0.45 Gbit/s on either link, with one
+core in <code class="docutils literal notranslate"><span class="pre">iiod</span></code> and another in the kernel: a link ten times faster changes
+nothing, and jumbo frames add about a tenth. That is 3.5 million sample sets
+per second of the 250 million the converter produces: the rest never leaves
+the board. <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code> with <code class="docutils literal notranslate"><span class="pre">data=tcp</span></code> and <code class="docutils literal notranslate"><span class="pre">ip:</span></code> measure the same.</p>
+</section>
+<section id="tcp-from-the-emulator-on-the-arm">
+<h3>TCP from the emulator on the ARM<a class="headerlink" href="#tcp-from-the-emulator-on-the-arm" title="Link to this heading"></a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Link</p></th>
+<th class="head"><p>Block</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">ip:</span></code> Gbit/s</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">daqiri:</span></code> <code class="docutils literal notranslate"><span class="pre">data=tcp</span></code> Gbit/s</p></th>
+<th class="head"><p>ARM busy</p></th>
+<th class="head"><p>Server</p></th>
+<th class="head"><p>Host CPU</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>10 Gbit/s</p></td>
+<td><p>16 KiB</p></td>
+<td><p>0.61</p></td>
+<td><p>0.63</p></td>
+<td><p>2.6</p></td>
+<td><p>1.3</p></td>
+<td><p>47%</p></td>
+</tr>
+<tr class="row-odd"><td><p>10 Gbit/s</p></td>
+<td><p>64 KiB</p></td>
+<td><p>1.36</p></td>
+<td><p>1.41</p></td>
+<td><p>2.5</p></td>
+<td><p>1.2</p></td>
+<td><p>42%</p></td>
+</tr>
+<tr class="row-even"><td><p>10 Gbit/s</p></td>
+<td><p>1 MiB</p></td>
+<td><p>2.48</p></td>
+<td><p>2.48</p></td>
+<td><p>2.5</p></td>
+<td><p>1.1</p></td>
+<td><p>30%</p></td>
+</tr>
+<tr class="row-odd"><td><p>10 Gbit/s, MTU 9000</p></td>
+<td><p>1 MiB</p></td>
+<td><p>6.69</p></td>
+<td><p>6.73</p></td>
+<td><p>2.4</p></td>
+<td><p>1.1</p></td>
+<td><p>50%</p></td>
+</tr>
+<tr class="row-even"><td><p>1 Gbit/s</p></td>
+<td><p>16 KiB</p></td>
+<td><p>0.61</p></td>
+<td><p>0.58</p></td>
+<td><p>2.6</p></td>
+<td><p>1.3</p></td>
+<td><p>41%</p></td>
+</tr>
+<tr class="row-odd"><td><p>1 Gbit/s</p></td>
+<td><p>64 KiB</p></td>
+<td><p>0.94</p></td>
+<td><p>0.94</p></td>
+<td><p>2.0</p></td>
+<td><p>0.7</p></td>
+<td><p>20%</p></td>
+</tr>
+<tr class="row-even"><td><p>1 Gbit/s</p></td>
+<td><p>1 MiB</p></td>
+<td><p>0.94</p></td>
+<td><p>0.94</p></td>
+<td><p>1.4</p></td>
+<td><p>0.1</p></td>
+<td><p>14%</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The emulator copies a file from memory; it does not read a converter. Over
+1 Gbit/s it fills the link from 64 KiB blocks up. Over 10 Gbit/s the ARM is
+the limit: one core in the server and the rest in the kernel give 2.5 Gbit/s
+with 1500-byte frames and 6.7 Gbit/s with jumbo frames.</p>
+</section>
+<section id="udp-sample-mode-from-the-emulator-on-the-arm">
+<h3>UDP sample mode from the emulator on the ARM<a class="headerlink" href="#udp-sample-mode-from-the-emulator-on-the-arm" title="Link to this heading"></a></h3>
+<p>10 Gbit/s link. The block size (64 KiB, 1 MiB) changed nothing, so the
+1456-byte rows show six runs each; the others show three.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Datagram</p></th>
+<th class="head"><p>Asked for, per second</p></th>
+<th class="head"><p>Sent, per second</p></th>
+<th class="head"><p>Gbit/s</p></th>
+<th class="head"><p>MSPS</p></th>
+<th class="head"><p>ARM busy</p></th>
+<th class="head"><p>Server</p></th>
+<th class="head"><p>Host CPU</p></th>
+<th class="head"><p>Lost</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1456 bytes</p></td>
+<td><p>30000</p></td>
+<td><p>30000</p></td>
+<td><p>0.35</p></td>
+<td><p>10.9</p></td>
+<td><p>2.1</p></td>
+<td><p>0.9</p></td>
+<td><p>38%</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-odd"><td><p>1456 bytes</p></td>
+<td><p>50000</p></td>
+<td><p>50000 in three runs, 38000 to 39000 in three</p></td>
+<td><p>0.44 to 0.58</p></td>
+<td><p>14 to 18</p></td>
+<td><p>2.3</p></td>
+<td><p>1.0</p></td>
+<td><p>37%</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-even"><td><p>1456 bytes</p></td>
+<td><p>70000</p></td>
+<td><p>67000 to 69000 in five runs, 38000 in one</p></td>
+<td><p>0.45 to 0.80</p></td>
+<td><p>14 to 25</p></td>
+<td><p>2.3</p></td>
+<td><p>1.1</p></td>
+<td><p>43%</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-odd"><td><p>1456 bytes</p></td>
+<td><p>unpaced</p></td>
+<td><p>73000 to 74000 in four runs, 40000 to 45000 in two</p></td>
+<td><p>0.46 to 0.86</p></td>
+<td><p>14 to 27</p></td>
+<td><p>2.5</p></td>
+<td><p>1.1</p></td>
+<td><p>44%</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-even"><td><p>1456 bytes</p></td>
+<td><p>unpaced, pinned</p></td>
+<td><p>73000 to 74000</p></td>
+<td><p>0.85</p></td>
+<td><p>26.6</p></td>
+<td><p>2.3</p></td>
+<td><p>1.0</p></td>
+<td><p>50%</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-odd"><td><p>8944 bytes</p></td>
+<td><p>10000</p></td>
+<td><p>10000</p></td>
+<td><p>0.72</p></td>
+<td><p>22.4</p></td>
+<td><p>1.4</p></td>
+<td><p>0.5</p></td>
+<td><p>37%</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-even"><td><p>8944 bytes</p></td>
+<td><p>20000</p></td>
+<td><p>20000</p></td>
+<td><p>1.43</p></td>
+<td><p>44.7</p></td>
+<td><p>1.9</p></td>
+<td><p>0.8</p></td>
+<td><p>50%</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-odd"><td><p>8944 bytes</p></td>
+<td><p>40000</p></td>
+<td><p>30000 to 40000</p></td>
+<td><p>2.16 to 2.86</p></td>
+<td><p>67 to 89</p></td>
+<td><p>2.2</p></td>
+<td><p>1.0</p></td>
+<td><p>56%</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-even"><td><p>8944 bytes</p></td>
+<td><p>unpaced</p></td>
+<td><p>29000 in two runs, 44000 in one</p></td>
+<td><p>2.06 to 3.17</p></td>
+<td><p>64 to 99</p></td>
+<td><p>2.2</p></td>
+<td><p>1.0</p></td>
+<td><p>48%</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-odd"><td><p>8944 bytes</p></td>
+<td><p>unpaced, pinned</p></td>
+<td><p>44000 to 45000</p></td>
+<td><p>3.14</p></td>
+<td><p>98.0</p></td>
+<td><p>2.4</p></td>
+<td><p>1.1</p></td>
+<td><p>61%</p></td>
+<td><p>none</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>“Pinned” is the emulator under <code class="docutils literal notranslate"><span class="pre">taskset</span> <span class="pre">-c</span> <span class="pre">3</span></code>, away from CPU 0, which serves
+the NIC’s interrupt.</p>
+<p>1 Gbit/s link, 1456-byte datagrams, nine runs per row (three block sizes). A
+full link carries 81274 such datagrams per second: 0.947 Gbit/s of samples.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Datagrams/s</p></th>
+<th class="head"><p>Gbit/s</p></th>
+<th class="head"><p>MSPS</p></th>
+<th class="head"><p>ARM busy</p></th>
+<th class="head"><p>Server</p></th>
+<th class="head"><p>Host CPU</p></th>
+<th class="head"><p>Runs with loss</p></th>
+<th class="head"><p>Worst loss</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>10000</p></td>
+<td><p>0.116</p></td>
+<td><p>3.6</p></td>
+<td><p>1.4</p></td>
+<td><p>0.4</p></td>
+<td><p>31%</p></td>
+<td><p>0 of 9</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-odd"><td><p>30000</p></td>
+<td><p>0.349</p></td>
+<td><p>10.9</p></td>
+<td><p>1.9</p></td>
+<td><p>0.7</p></td>
+<td><p>46%</p></td>
+<td><p>5 of 9</p></td>
+<td><p>64 of 300341 (0.02%)</p></td>
+</tr>
+<tr class="row-even"><td><p>50000</p></td>
+<td><p>0.582</p></td>
+<td><p>18.2</p></td>
+<td><p>2.2</p></td>
+<td><p>1.0</p></td>
+<td><p>46%</p></td>
+<td><p>4 of 9</p></td>
+<td><p>277 of 500604 (0.06%)</p></td>
+</tr>
+<tr class="row-odd"><td><p>unpaced</p></td>
+<td><p>0.65 to 0.93</p></td>
+<td><p>20 to 29</p></td>
+<td><p>2.3</p></td>
+<td><p>1.0</p></td>
+<td><p>54%</p></td>
+<td><p>1 of 9</p></td>
+<td><p>222 of 564608 (0.04%)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p><strong>Where the sender saturates.</strong> The emulator’s sending thread is the
+limit, at one whole core: about 74000 datagrams per second of 1456 bytes
+(0.86 Gbit/s, 27 MSPS) and about 44000 per second of 8944 bytes
+(3.1 Gbit/s, 98 MSPS). The 10 Gbit/s link carries eleven times the first
+figure. Asking for more than the thread can send gives no more.</p></li>
+<li><p><strong>Two speeds.</strong> Unpinned, some runs sent at little more than half the
+rate of the others (38000 to 45000 datagrams per second against 74000 at
+1456 bytes, 29000 against 44000 at 8944 bytes) for the whole run. Every
+pinned run sent at the higher rate. The slow runs were probably the ones
+where the scheduler put the sending thread on the interrupt’s core; that
+was not checked.</p></li>
+<li><p><strong>Loss.</strong> None on the 10 Gbit/s link: in all 42 runs every datagram that
+left the board during the stream reached a block. On the 1 Gbit/s link
+every lost datagram was lost before the backend (<code class="docutils literal notranslate"><span class="pre">daqiri_rx_lost_packets</span></code>);
+it dropped none for want of a block, the board reported no transmit drops,
+and the host’s UDP socket reported none. In the one lossy run where the
+host NIC’s counters were read, its <code class="docutils literal notranslate"><span class="pre">rx_no_buffer_count</span></code> grew. That points
+at that host NIC’s receive ring (256 entries), and the loss-free runs
+through a NIC with a ring of 8160 agree with it, but the two setups also
+differ in host and in having a switch.</p></li>
+<li><p><strong>Host CPU</strong> is 37% to 61% of a core in UDP sample mode whatever the
+rate: the receive thread polls.</p></li>
+</ul>
+</section>
+<section id="daqiri-performance-pl">
+<span id="udp-sample-mode-from-the-pl-the-converter"></span><h3>UDP sample mode from the PL (the converter)<a class="headerlink" href="#daqiri-performance-pl" title="Link to this heading"></a></h3>
+<p>The same board and 10 Gbit/s link, with another FPGA design: the AD9081
+reference design and Corundum NIC as before, plus a framer core that takes
+the converter’s samples ahead of the DMA, puts them in UDP sample mode
+datagrams and hands them to the NIC’s transmit path in the PL. A server on
+the board speaks the <code class="docutils literal notranslate"><span class="pre">iiod</span></code> protocol on port 30432 and answers the setup
+command by programming the core. Once the stream is enabled no sample
+touches the ARM.</p>
+<p>The runs read <code class="docutils literal notranslate"><span class="pre">axi-ad9081-rx-hpc</span></code>, <code class="docutils literal notranslate"><span class="pre">voltage0_i,voltage0_q</span></code>: 4 bytes per
+sample set at 250 MSPS, 8.0 Gbit/s of samples. The converter sets the rate;
+the sender cannot be paced. The core’s test ramp replaced the converter’s
+samples so that <code class="docutils literal notranslate"><span class="pre">iio_daqiri_bench</span> <span class="pre">--check</span> <span class="pre">ramp</span></code> could check every sample.
+The link MTU was 9000 for every row here, the TCP ones too. Each row is
+three 10-second runs, with <code class="docutils literal notranslate"><span class="pre">lossy=0</span></code>.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Datagram</p></th>
+<th class="head"><p>Block, blocks queued</p></th>
+<th class="head"><p>Gbit/s</p></th>
+<th class="head"><p>Datagrams/s</p></th>
+<th class="head"><p>Host busy</p></th>
+<th class="head"><p>Host softirq</p></th>
+<th class="head"><p>Host CPU</p></th>
+<th class="head"><p>Lost</p></th>
+<th class="head"><p>Failed blocks</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>8944 B</p></td>
+<td><p>16 KiB, 256</p></td>
+<td><p>8.00</p></td>
+<td><p>111800</p></td>
+<td><p>1.4</p></td>
+<td><p>0.25</p></td>
+<td><p>100%</p></td>
+<td><p>none</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-odd"><td><p>8944 B</p></td>
+<td><p>64 KiB, 64</p></td>
+<td><p>8.00</p></td>
+<td><p>111800</p></td>
+<td><p>1.4</p></td>
+<td><p>0.27</p></td>
+<td><p>99%</p></td>
+<td><p>none</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-even"><td><p>8944 B</p></td>
+<td><p>1 MiB, 16</p></td>
+<td><p>8.00</p></td>
+<td><p>111800</p></td>
+<td><p>1.3</p></td>
+<td><p>0.26</p></td>
+<td><p>89%</p></td>
+<td><p>none</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-odd"><td><p>1456 B</p></td>
+<td><p>16 KiB, 256</p></td>
+<td><p>8.00</p></td>
+<td><p>686800</p></td>
+<td><p>2.8</p></td>
+<td><p>0.96</p></td>
+<td><p>173%</p></td>
+<td><p>none</p></td>
+<td><p>214 in one run, none in two</p></td>
+</tr>
+<tr class="row-even"><td><p>1456 B</p></td>
+<td><p>64 KiB, 64</p></td>
+<td><p>8.00</p></td>
+<td><p>686800</p></td>
+<td><p>2.7</p></td>
+<td><p>0.98</p></td>
+<td><p>157%</p></td>
+<td><p>none</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-odd"><td><p>1456 B</p></td>
+<td><p>1 MiB, 16</p></td>
+<td><p>8.00</p></td>
+<td><p>686900</p></td>
+<td><p>2.6</p></td>
+<td><p>0.99</p></td>
+<td><p>148%</p></td>
+<td><p>none</p></td>
+<td><p>none</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>“Host busy” and “Host softirq” are the whole host, in cores of twelve, from
+<code class="docutils literal notranslate"><span class="pre">mpstat</span></code> over six seconds; “Host CPU” is the <code class="docutils literal notranslate"><span class="pre">iio_daqiri_bench</span></code> process as
+before. One 60-second run at each datagram size, with 1 MiB blocks, also
+lost nothing and had no bad sample: 6.8 million datagrams of 8944 bytes and
+41.9 million of 1456 bytes. The board’s CPU load during a stream was what it
+is when idle on this image (1.2 cores, taken by its desktop session), and
+the server process used none.</p>
+<p>TCP from the image’s <code class="docutils literal notranslate"><span class="pre">iiod</span></code> (0.26) on the same boot, link and channels:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Block</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">ip:</span></code> Gbit/s</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">daqiri:</span></code> <code class="docutils literal notranslate"><span class="pre">data=tcp</span></code> Gbit/s</p></th>
+<th class="head"><p>ARM busy</p></th>
+<th class="head"><p>Server</p></th>
+<th class="head"><p>Host CPU</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>64 KiB</p></td>
+<td><p>0.28</p></td>
+<td><p>0.28</p></td>
+<td><p>1.9</p></td>
+<td><p>0.7</p></td>
+<td><p>8%</p></td>
+</tr>
+<tr class="row-odd"><td><p>1 MiB</p></td>
+<td><p>0.49</p></td>
+<td><p>0.48</p></td>
+<td><p>2.2</p></td>
+<td><p>1.0</p></td>
+<td><p>7%</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The rows above are from a tuned host. With the host as it was for the other
+tables (interrupts unpinned, <code class="docutils literal notranslate"><span class="pre">schedutil</span></code>, GRO on, adaptive interrupt
+moderation, 16 blocks queued, no <code class="docutils literal notranslate"><span class="pre">rcvbuf=</span></code>), two runs with 8944-byte
+datagrams still lost nothing, but 1456-byte datagrams lost 7% to 19% in the
+host NIC’s receive ring (<code class="docutils literal notranslate"><span class="pre">rx_missed_errors</span></code>): at 687000 datagrams per second
+one core of kernel receive processing is not enough. What removed the loss,
+in the order it was applied:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Step</p></th>
+<th class="head"><p>Loss with 1456-byte datagrams</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Host as it was</p></td>
+<td><p>7% to 19%, in the NIC’s ring</p></td>
+</tr>
+<tr class="row-odd"><td><p>NIC interrupt on one core, benchmark kept off that core and its hyperthread sibling</p></td>
+<td><p>0.4% to 0.7%, in the NIC’s ring</p></td>
+</tr>
+<tr class="row-even"><td><p>Receive packet steering to a second core of its own, <code class="docutils literal notranslate"><span class="pre">netdev_max_backlog</span></code> 250000</p></td>
+<td><p>none in the NIC</p></td>
+</tr>
+<tr class="row-odd"><td><p>GRO off, fixed interrupt moderation (100 µs), <code class="docutils literal notranslate"><span class="pre">performance</span></code> governor</p></td>
+<td><p>up to 0.24% in the socket buffer without all three and the backlog; 0.002% to 0.08% in five of nine runs with them</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rcvbuf=67108864</span></code></p></td>
+<td><p>none, in thirteen runs</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># on the host; &lt;if&gt; is the receiving interface, &lt;irq&gt; its queue interrupts</span>
+<span class="n">echo</span> <span class="mi">5</span> <span class="o">&gt;</span> <span class="o">/</span><span class="n">proc</span><span class="o">/</span><span class="n">irq</span><span class="o">/&lt;</span><span class="n">irq</span><span class="o">&gt;/</span><span class="n">smp_affinity_list</span>      <span class="c1"># one core for the interrupt</span>
+<span class="n">echo</span> <span class="mi">40</span> <span class="o">&gt;</span> <span class="o">/</span><span class="n">sys</span><span class="o">/</span><span class="n">class</span><span class="o">/</span><span class="n">net</span><span class="o">/&lt;</span><span class="k">if</span><span class="o">&gt;/</span><span class="n">queues</span><span class="o">/</span><span class="n">rx</span><span class="o">-&lt;</span><span class="n">n</span><span class="o">&gt;/</span><span class="n">rps_cpus</span>   <span class="c1"># steer to core 6</span>
+<span class="n">sysctl</span> <span class="n">net</span><span class="o">.</span><span class="n">core</span><span class="o">.</span><span class="n">netdev_max_backlog</span><span class="o">=</span><span class="mi">250000</span>
+<span class="n">ethtool</span> <span class="o">-</span><span class="n">K</span> <span class="o">&lt;</span><span class="k">if</span><span class="o">&gt;</span> <span class="n">gro</span> <span class="n">off</span>
+<span class="n">ethtool</span> <span class="o">-</span><span class="n">C</span> <span class="o">&lt;</span><span class="k">if</span><span class="o">&gt;</span> <span class="n">adaptive</span><span class="o">-</span><span class="n">rx</span> <span class="n">off</span> <span class="n">rx</span><span class="o">-</span><span class="n">usecs</span> <span class="mi">100</span>
+<span class="n">echo</span> <span class="n">performance</span> <span class="o">|</span> <span class="n">tee</span> <span class="o">/</span><span class="n">sys</span><span class="o">/</span><span class="n">devices</span><span class="o">/</span><span class="n">system</span><span class="o">/</span><span class="n">cpu</span><span class="o">/</span><span class="n">cpu</span><span class="o">*/</span><span class="n">cpufreq</span><span class="o">/</span><span class="n">scaling_governor</span>
+<span class="n">taskset</span> <span class="o">-</span><span class="n">c</span> <span class="mi">2</span><span class="p">,</span><span class="mi">3</span><span class="p">,</span><span class="mi">8</span><span class="p">,</span><span class="mi">9</span> <span class="n">iio_daqiri_bench</span> \
+    <span class="o">-</span><span class="n">u</span> <span class="s2">"daqiri:&lt;board&gt;:30432,data=udp,rcvbuf=67108864,yaml=&lt;yaml&gt;"</span> \
+    <span class="o">-</span><span class="n">d</span> <span class="n">axi</span><span class="o">-</span><span class="n">ad9081</span><span class="o">-</span><span class="n">rx</span><span class="o">-</span><span class="n">hpc</span> <span class="o">-</span><span class="n">c</span> <span class="n">voltage0_i</span><span class="p">,</span><span class="n">voltage0_q</span> <span class="o">-</span><span class="n">s</span> <span class="o">&lt;</span><span class="n">block</span><span class="o">&gt;</span> <span class="o">-</span><span class="n">n</span> <span class="o">&lt;</span><span class="n">blocks</span><span class="o">&gt;</span> \
+    <span class="o">-</span><span class="n">T</span> <span class="mi">10</span> <span class="o">--</span><span class="n">check</span> <span class="n">ramp</span>
+</pre></div>
+</div>
+<p>The YAML is <code class="docutils literal notranslate"><span class="pre">tests/daqiri/resources/zcu102-socket.yaml</span></code> with the link’s
+addresses and <code class="docutils literal notranslate"><span class="pre">max_payload_size:</span> <span class="pre">8972</span></code>, or <code class="docutils literal notranslate"><span class="pre">max_payload_size:</span> <span class="pre">1472</span></code> and
+<code class="docutils literal notranslate"><span class="pre">buf_size:</span> <span class="pre">2048</span></code> for the 1456-byte rows; its engine threads are on cores 2
+and 3. Three more things came out of these runs:</p>
+<ul class="simple">
+<li><p><strong>Steering to a core the application also uses makes it worse</strong>: 6% to 11%
+lost, now in the kernel’s backlog and the socket buffer. The steering
+core has to be one nothing else runs on.</p></li>
+<li><p><strong>Small blocks need a deep queue.</strong> With 16 blocks of 16 KiB queued the
+application could not hand blocks back fast enough (61000 per second):
+the backend dropped datagrams for want of a block
+(<code class="docutils literal notranslate"><span class="pre">daqiri_rx_dropped_no_block</span></code>) and failed 4700 to 19000 blocks per run,
+with either datagram size. With 256 queued, five runs of six had none;
+one had 214 failed blocks. With 64 KiB blocks, 16 queued still failed
+up to 10 blocks per run and 64 queued none.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">local_addr</span></code> must be on one interface only.</strong> A second, idle interface
+on the host held the same address with an MTU of 1500; the backend took
+that interface’s MTU and asked for 1456-byte datagrams on a 9000-byte
+link. With an address no other interface had, it asked for 8944.</p></li>
+</ul>
+</section>
+<section id="daqiri-performance-paths">
+<span id="tcp-and-pl-udp-on-one-boot-the-converter"></span><h3>TCP and PL UDP on one boot (the converter)<a class="headerlink" href="#daqiri-performance-paths" title="Link to this heading"></a></h3>
+<p>One boot of the PL sender’s image, one cable, one sample stream: the
+converter’s <code class="docutils literal notranslate"><span class="pre">voltage0_i,voltage0_q</span></code> at 250 MSPS, 1000 MB/s (8.0 Gbit/s) of
+samples, over the 10 Gbit/s link with an MTU of 9000. Every run carries live
+converter samples; nothing is checked but the datagram sequence. The two
+paths:</p>
+<ul class="simple">
+<li><p>TCP: the image’s <code class="docutils literal notranslate"><span class="pre">iiod</span></code> (libiio 0.26) read through <code class="docutils literal notranslate"><span class="pre">ip:</span></code>.</p></li>
+<li><p>PL UDP, <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code>: the FPGA framer of the section above, with its test
+pattern off, received by this backend through the DAQIRI socket engine.</p></li>
+</ul>
+<p>Each row is the median of three 10-second runs, taken twice: with the host
+as it was, and with the tuning of the section above. 16, 64 and 256 blocks
+are queued for 1 MiB, 64 KiB and 16 KiB blocks. “ARM busy” is the whole
+board in cores of four, of which 1.2 are the image’s desktop session;
+“server” is the sending process; “host CPU” is the receiving process and
+“host busy” the whole host in cores, both with the tuning. All 54 runs
+completed.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Path</p></th>
+<th class="head"><p>Datagram</p></th>
+<th class="head"><p>Block</p></th>
+<th class="head"><p>Untuned, Gbit/s (MB/s)</p></th>
+<th class="head"><p>Tuned, Gbit/s (MB/s)</p></th>
+<th class="head"><p>Lost, untuned</p></th>
+<th class="head"><p>Lost, tuned</p></th>
+<th class="head"><p>ARM busy</p></th>
+<th class="head"><p>Server</p></th>
+<th class="head"><p>Host CPU</p></th>
+<th class="head"><p>Host busy</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>TCP, <code class="docutils literal notranslate"><span class="pre">ip:</span></code> (<code class="docutils literal notranslate"><span class="pre">iiod</span></code> 0.26)</p></td>
+<td><p>n/a</p></td>
+<td><p>16 KiB</p></td>
+<td><p>0.18 (22)</p></td>
+<td><p>0.20 (25)</p></td>
+<td><p>n/a</p></td>
+<td><p>n/a</p></td>
+<td><p>1.9</p></td>
+<td><p>0.7</p></td>
+<td><p>13%</p></td>
+<td><p>0.3</p></td>
+</tr>
+<tr class="row-odd"><td><p>TCP, <code class="docutils literal notranslate"><span class="pre">ip:</span></code> (<code class="docutils literal notranslate"><span class="pre">iiod</span></code> 0.26)</p></td>
+<td><p>n/a</p></td>
+<td><p>64 KiB</p></td>
+<td><p>0.28 (35)</p></td>
+<td><p>0.29 (36)</p></td>
+<td><p>n/a</p></td>
+<td><p>n/a</p></td>
+<td><p>1.9</p></td>
+<td><p>0.7</p></td>
+<td><p>7%</p></td>
+<td><p>0.3</p></td>
+</tr>
+<tr class="row-even"><td><p>TCP, <code class="docutils literal notranslate"><span class="pre">ip:</span></code> (<code class="docutils literal notranslate"><span class="pre">iiod</span></code> 0.26)</p></td>
+<td><p>n/a</p></td>
+<td><p>1 MiB</p></td>
+<td><p>0.49 (61)</p></td>
+<td><p>0.48 (61)</p></td>
+<td><p>n/a</p></td>
+<td><p>n/a</p></td>
+<td><p>2.2</p></td>
+<td><p>1.0</p></td>
+<td><p>8%</p></td>
+<td><p>0.2</p></td>
+</tr>
+<tr class="row-odd"><td><p>PL UDP, <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code></p></td>
+<td><p>8944 B</p></td>
+<td><p>16 KiB</p></td>
+<td><p>8.00 (1000)</p></td>
+<td><p>8.00 (1000)</p></td>
+<td><p>none</p></td>
+<td><p>none</p></td>
+<td><p>1.2</p></td>
+<td><p>0.0</p></td>
+<td><p>65%</p></td>
+<td><p>1.1</p></td>
+</tr>
+<tr class="row-even"><td><p>PL UDP, <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code></p></td>
+<td><p>8944 B</p></td>
+<td><p>64 KiB</p></td>
+<td><p>8.00 (1000)</p></td>
+<td><p>8.00 (1000)</p></td>
+<td><p>none</p></td>
+<td><p>none</p></td>
+<td><p>1.2</p></td>
+<td><p>0.0</p></td>
+<td><p>63%</p></td>
+<td><p>1.0</p></td>
+</tr>
+<tr class="row-odd"><td><p>PL UDP, <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code></p></td>
+<td><p>8944 B</p></td>
+<td><p>1 MiB</p></td>
+<td><p>8.00 (1000)</p></td>
+<td><p>8.00 (1000)</p></td>
+<td><p>none</p></td>
+<td><p>none</p></td>
+<td><p>1.2</p></td>
+<td><p>0.0</p></td>
+<td><p>58%</p></td>
+<td><p>1.0</p></td>
+</tr>
+<tr class="row-even"><td><p>PL UDP, <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code></p></td>
+<td><p>1456 B</p></td>
+<td><p>16 KiB</p></td>
+<td><p>6.38 (797)</p></td>
+<td><p>8.00 (1000)</p></td>
+<td><p>19.5% to 31.6%</p></td>
+<td><p>none</p></td>
+<td><p>1.2</p></td>
+<td><p>0.0</p></td>
+<td><p>145%</p></td>
+<td><p>2.5</p></td>
+</tr>
+<tr class="row-odd"><td><p>PL UDP, <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code></p></td>
+<td><p>1456 B</p></td>
+<td><p>64 KiB</p></td>
+<td><p>6.67 (834)</p></td>
+<td><p>8.00 (1000)</p></td>
+<td><p>4.4% to 16.9%</p></td>
+<td><p>none</p></td>
+<td><p>1.2</p></td>
+<td><p>0.0</p></td>
+<td><p>131%</p></td>
+<td><p>2.3</p></td>
+</tr>
+<tr class="row-even"><td><p>PL UDP, <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code></p></td>
+<td><p>1456 B</p></td>
+<td><p>1 MiB</p></td>
+<td><p>7.85 (981)</p></td>
+<td><p>8.00 (1000)</p></td>
+<td><p>none to 26.2%</p></td>
+<td><p>none</p></td>
+<td><p>1.2</p></td>
+<td><p>0.0</p></td>
+<td><p>116%</p></td>
+<td><p>2.3</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p><strong>The PL sender delivers the converter’s whole rate, sixteen times what
+<code class="docutils literal notranslate"><span class="pre">iiod</span></code> reaches over TCP.</strong> 1000 MB/s against 61 MB/s with 1 MiB blocks,
+and TCP falls to 22 MB/s with 16 KiB blocks. Over TCP one ARM core is full
+in <code class="docutils literal notranslate"><span class="pre">iiod</span></code>, and the device overruns between blocks: most samples never
+leave the board. With the PL sender the board’s load is what it is when
+idle.</p></li>
+<li><p><strong>Only 1456-byte datagrams need the tuning.</strong> 8944-byte datagrams arrive
+whole at 8.0 Gbit/s on the untuned host. 1456-byte datagrams lose up to
+32% there, in the NIC’s receive ring, and fail up to 929 blocks per run;
+with the tuning they lose none, with one failed block in nine runs.</p></li>
+<li><p><strong>TCP does not need it.</strong> The tuning changes the TCP figures by 0.02
+Gbit/s at most: the limit is on the board.</p></li>
+<li><p><strong>The host pays for small datagrams.</strong> The receiving process takes 58% to
+65% of a core with 8944-byte datagrams and 116% to 145% with 1456-byte
+ones, against 7% to 13% for TCP at a sixteenth of the rate.</p></li>
+</ul>
+</section>
+<section id="reading-the-figures">
+<h3>Reading the figures<a class="headerlink" href="#reading-the-figures" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p>On the TCP data path <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code> costs nothing over <code class="docutils literal notranslate"><span class="pre">ip:</span></code>, on hardware as on
+a loopback.</p></li>
+<li><p>A software sender on this ARM does not make UDP sample mode faster than
+TCP. With one core each, the emulator sends 2.5 Gbit/s over TCP and
+0.86 Gbit/s over UDP with 1500-byte frames, and 6.7 Gbit/s against
+3.1 Gbit/s with jumbo frames: TCP hands the kernel large writes, UDP
+sample mode makes one system call per datagram.</p></li>
+<li><p>The bottleneck of the real path is <code class="docutils literal notranslate"><span class="pre">iiod</span></code> reading the converter and writing
+the socket on the ARM: 0.45 to 0.49 Gbit/s over TCP, on either link. A UDP
+provider in <code class="docutils literal notranslate"><span class="pre">iiod</span></code> that still copies every sample on the ARM would meet
+the same limit; the follow-up change that adds one has the figures. UDP
+sample mode is meant for senders that keep the ARM out of the sample
+path.</p></li>
+<li><p>With the sender in the PL the same board delivers 8.0 Gbit/s to the
+application, sixteen times what <code class="docutils literal notranslate"><span class="pre">iiod</span></code> reaches over TCP, with no loss and
+no ARM load. That figure is the converter’s rate for one I/Q pair, not a
+ceiling of the link or of the host.</p></li>
+<li><p>On the host, the socket engine takes 8.0 Gbit/s in 8944-byte datagrams
+without any tuning, and in 1456-byte datagrams only with two cores given
+to kernel receive processing and a larger socket buffer. Use jumbo frames
+where the link allows them.</p></li>
+<li><p>Not measured: the PL sender with more than one I/Q pair or at another
+sample rate, the DPDK and ibverbs engines, <code class="docutils literal notranslate"><span class="pre">mem=pinned</span></code>, and sample
+contents other than the test ramp (the loopback tests check those byte for
+byte).</p></li>
+</ul>
+</section>
+<section id="side-note-one-host-loopback">
+<h3>Side note: one host, loopback<a class="headerlink" href="#side-note-one-host-loopback" title="Link to this heading"></a></h3>
+<p>Client and emulator on the Xeon W-2295 above, over <code class="docutils literal notranslate"><span class="pre">lo</span></code> (MTU 65536), with
+nothing between them. These are software ceilings of the host path, not link
+figures.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Path</p></th>
+<th class="head"><p>Gbit/s</p></th>
+<th class="head"><p>Host CPU</p></th>
+<th class="head"><p>Loss</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ip:</span></code> or <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code> <code class="docutils literal notranslate"><span class="pre">data=tcp</span></code>, 1 MiB blocks</p></td>
+<td><p>35.6</p></td>
+<td><p>95%</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ip:</span></code> or <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code> <code class="docutils literal notranslate"><span class="pre">data=tcp</span></code>, 64 KiB blocks</p></td>
+<td><p>10.7</p></td>
+<td><p>124%</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-even"><td><p>UDP, 9200-byte datagrams, 100000 per second</p></td>
+<td><p>7.36</p></td>
+<td><p>109% to 138%</p></td>
+<td><p>none with 64 KiB and 1 MiB blocks</p></td>
+</tr>
+<tr class="row-odd"><td><p>UDP, 9200-byte datagrams, unpaced</p></td>
+<td><p>17.0 to 17.4</p></td>
+<td><p>190% to 225%</p></td>
+<td><p>0.02% to 0.24%</p></td>
+</tr>
+<tr class="row-even"><td><p>UDP, 1456-byte datagrams, unpaced</p></td>
+<td><p>4.3</p></td>
+<td><p>194% to 215%</p></td>
+<td><p>none with 64 KiB and 1 MiB blocks</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+<section id="daqiri-limitations">
+<span id="limitations"></span><h2>Limitations<a class="headerlink" href="#daqiri-limitations" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>One YAML per process.</strong> DAQIRI initialises once; a second <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code>
+context in the same process with a different YAML fails with <code class="docutils literal notranslate"><span class="pre">-EBUSY</span></code> when a
+buffer is opened. Contexts that use the same YAML share the engine.</p></li>
+<li><p><strong>The engine lives as long as the process.</strong> It is never shut down before
+exit, and the module pins itself in memory, because the DAQIRI engines do
+not support a shutdown/init cycle in one process. Buffers and their threads
+are still released when you close them.</p></li>
+<li><p><strong>The socket engine is the tested path.</strong> UDP sample mode has not yet run
+through the DPDK or raw ibverbs engines (ConnectX), and GPU memory
+(<code class="docutils literal notranslate"><span class="pre">mem=device</span></code>) comes in a later phase; the socket engine is a functional and
+loss-accounting tier, not a 100G path.</p></li>
+<li><p><strong>UDP sample mode is receive only.</strong> There is no UDP transmit and no
+cyclic buffer (<code class="docutils literal notranslate"><span class="pre">-ENOTSUP</span></code>); with <code class="docutils literal notranslate"><span class="pre">data=auto</span></code> output buffers use TCP.</p></li>
+<li><p><strong>One buffer per <code class="docutils literal notranslate"><span class="pre">(interface,</span> <span class="pre">queue)</span></code></strong>; opening a second one on the same
+queue fails with <code class="docutils literal notranslate"><span class="pre">-EBUSY</span></code>. A queue carries one stream.</p></li>
+<li><p><strong>The server may refuse a channel mask</strong> it cannot stream (<code class="docutils literal notranslate"><span class="pre">-ENOTSUP</span></code> at
+setup: TCP with <code class="docutils literal notranslate"><span class="pre">data=auto</span></code>, a failed open with <code class="docutils literal notranslate"><span class="pre">data=udp</span></code>).</p></li>
+<li><p><strong>Late datagrams are dropped</strong> (and counted), not put back in order.</p></li>
+<li><p><strong>IPv4 only in UDP sample mode.</strong> The setup command carries IPv4
+addresses; the management connection may still use IPv6.</p></li>
+<li><p><strong>No <code class="docutils literal notranslate"><span class="pre">iiod</span> <span class="pre">-u</span> <span class="pre">daqiri:...</span></code>.</strong> Serving a <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code> context through <code class="docutils literal notranslate"><span class="pre">iiod</span></code>
+(a proxy) is not supported. Its clients number the buffer attributes
+differently from it: they sort the names they parse, while the context
+lists the server’s attributes first and the <code class="docutils literal notranslate"><span class="pre">daqiri_*</span></code> ones after them. A
+buffer attribute read or written through such a proxy reaches the wrong
+attribute, without an error.</p></li>
+<li><p>Linux only.</p></li>
+</ul>
+</section>
+<section id="security">
+<h2>Security<a class="headerlink" href="#security" title="Link to this heading"></a></h2>
+<p>UDP sample mode receives raw UDP: there is no authentication, no encryption
+and no session. Anyone who can send datagrams to the receive port (and, with
+the socket engine, from the configured source address) can inject samples
+under the stream ID, which is not a secret. Use it on an isolated, trusted
+network or a direct link between the board and the host. The management
+connection, and the TCP data path, are as unauthenticated as <code class="docutils literal notranslate"><span class="pre">ip:</span></code>.</p>
+</section>
+<section id="license">
+<h2>License<a class="headerlink" href="#license" title="Link to this heading"></a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">daqiri:</span></code> module is LGPL-2.1-or-later, like the rest of libiio. It links
+the Apache-2.0 licensed DAQIRI library and the NVIDIA CUDA runtime, but only as
+a separate shared object (<code class="docutils literal notranslate"><span class="pre">libiio-daqiri.so</span></code>) that is loaded on demand:
+<code class="docutils literal notranslate"><span class="pre">libiio.so</span></code> does not link either of them. If you redistribute a build with the
+module, the DAQIRI and CUDA licenses apply to those libraries as well.</p>
+</section>
+</section>
+
+
+          </div>
+              <div class="related">
+                &nbsp;
+    <a href="../iiod/" title="Previous document (Alt+Shift+LeftArrow)" class="prev">IIOD: libiio Server Daemon</a>
+    <a href="../zephyr/" title="Next document (Alt+Shift+RightArrow)" class="next">Zephyr Port</a>
+              </div>
+          
+        </div>
+      </div>
+  </div>
+
+  <label id="cancel-area-show-toc" for="input-show-toc"></label>
+  <label id="cancel-area-show-localtoc" for="input-show-localtoc"></label>
+    <footer>
+      &#169;2015-2026, Analog Devices, Inc.
+      
+      |
+      Made with <a href="https://www.sphinx-doc.org/">Sphinx</a>
+      &amp; <a href="https://github.com/analogdevicesinc/doctools">Doctools</a>
+      
+    </footer>
+  </body>
+</html>

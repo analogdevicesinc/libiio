@@ -224,9 +224,11 @@ Content on this topic
 <li class="toctree-l2"><a class="reference internal" href="tools/iio_rwdev/">iio_rwdev</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/iio_reg/">iio_reg</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/iio_stresstest/">iio_stresstest</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools/iio_daqiri_bench/">iio_daqiri_bench</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="iiod/">IIOD: libiio Server Daemon</a></li>
+<li class="toctree-l1"><a class="reference internal" href="daqiri-backend/">DAQIRI backend</a></li>
 <li class="toctree-l1"><a class="reference internal" href="zephyr/">Zephyr Port</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tls_userguide/">Encrypting Connections to iiod with stunnel</a></li>
 <li class="toctree-l1"><a class="reference internal" href="training/">Training Material</a></li>
@@ -262,7 +264,7 @@ Content on this topic
 </section>
 <section id="welcome-to-libiio">
 <h1>Welcome to libIIO<a class="headerlink" href="#welcome-to-libiio" title="Link to this heading"></a></h1>
-<p>Thanks for your interest in libiio, a C/C++ library that provides generic access to Industrial Input Output (IIO) devices. IIO started as a <a class="icon link reference external" href="https://www.kernel.org/doc/html/latest/driver-api/iio/index.html" target="_blank" title="(in The Linux Kernel v7.4.0-rc4)"><span class="xref std std-doc">Linux kernel subsystem</span></a> to support devices that include analog-to-digital converters (ADCs) and/or digital-to-analog converters (DACs). While libiio continues to provide an easy interface to the Linux kernel IIO subsystem, it has also expanded beyond that, and is now just as common to see this used inside an embedded system or hypervisor as it is on a host PC.</p>
+<p>Thanks for your interest in libiio, a C/C++ library that provides generic access to Industrial Input Output (IIO) devices. IIO started as a <a class="icon link reference external" href="https://www.kernel.org/doc/html/latest/driver-api/iio/index.html" target="_blank" title="(in The Linux Kernel v7.4.0-rc5)"><span class="xref std std-doc">Linux kernel subsystem</span></a> to support devices that include analog-to-digital converters (ADCs) and/or digital-to-analog converters (DACs). While libiio continues to provide an easy interface to the Linux kernel IIO subsystem, it has also expanded beyond that, and is now just as common to see this used inside an embedded system or hypervisor as it is on a host PC.</p>
 <p>It is <strong>portable</strong>: Using a single cross-platform API, it provides access to IIO devices on Linux, macOS, Windows, etc across local and remote (USB, Network, Serial) devices. The library is composed of one high-level API, and several backends:</p>
 <ul class="simple">
 <li><p>The <strong>local</strong> backend, which interfaces the Linux kernel through the sysfs virtual filesystem</p></li>
@@ -272,6 +274,7 @@ Content on this topic
 <li><p>A deeply embedded, resource constrained system (like Arduino) managed separately as <a class="icon link reference external" href="https://github.com/analogdevicesinc/libtinyiiod" target="_blank">tiny-iiod</a>; this would typically communicate to a libiio client over the network or serial</p></li>
 </ul>
 </li>
+<li><p>The optional <strong>DAQIRI</strong> backend (Linux), which manages a device through an <strong>iiod</strong> server over the network like the remote backend, and can receive the samples of its buffers as UDP datagrams through NVIDIA <a class="icon link reference external" href="https://github.com/NVIDIA/daqiri" target="_blank">DAQIRI</a>. See <a class="reference internal" href="daqiri-backend/"><span class="doc">DAQIRI backend</span></a>.</p></li>
 </ul>
 <p>It is <strong>entirely user-mode</strong>: No special privilege or elevation is required for the application to communicate with a device. One of the most powerful things about libiio is its <a class="icon link reference external" href="https://en.wikipedia.org/wiki/Remote_procedure_call" target="_blank">Remote Procedure Call</a> style interface. Moving backends from USB to Networking to local embedded does not require any code changes. The users of libiio do not need to code any differently for the remote interaction, making it easy to move from remote (debug on PC over Ethernet) to local (deployed on embedded Linux).</p>
 <section id="what-platforms-are-supported">
@@ -417,6 +420,7 @@ Content on this topic
 <li class="toctree-l1"><a class="reference internal" href="bindings/">Bindings</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tools/">Command Line Tools</a></li>
 <li class="toctree-l1"><a class="reference internal" href="iiod/">IIOD: libiio Server Daemon</a></li>
+<li class="toctree-l1"><a class="reference internal" href="daqiri-backend/">DAQIRI backend</a></li>
 <li class="toctree-l1"><a class="reference internal" href="zephyr/">Zephyr Port</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tls_userguide/">Encrypting Connections to iiod with stunnel</a></li>
 <li class="toctree-l1"><a class="reference internal" href="training/">Training Material</a></li>
