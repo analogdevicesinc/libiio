@@ -14,7 +14,7 @@ Downloads :  [![Github All Releases](https://img.shields.io/github/downloads/ana
 
 Build : [![Build and Deploy](https://github.com/analogdevicesinc/libiio/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/analogdevicesinc/libiio/actions/workflows/build.yml)
 Scans : [![Coverity Scan Build Status](https://img.shields.io/coverity/scan/4796.svg)](https://scan.coverity.com/projects/analogdevicesinc-libiio)
-Release docs: [![Documentation](https://codedocs.xyz/analogdevicesinc/libiio.svg)](http://analogdevicesinc.github.io/libiio/)
+Release docs: [![Documentation](https://codedocs.xyz/analogdevicesinc/libiio.svg)](https://analogdevicesinc.github.io/libiio/)
 Issues : [![open bugs](https://img.shields.io/github/issues/analogdevicesinc/libiio.svg)](https://github.com/analogdevicesinc/libiio/issues)
 [![closed bugs](https://img.shields.io/github/issues-closed/analogdevicesinc/libiio.svg)](https://github.com/analogdevicesinc/libiio/issues?q=is%3Aissue+is%3Aclosed)
 
@@ -78,12 +78,12 @@ Feedback is appreciated (in order of preference):
 
   * [Github trackers](https://github.com/analogdevicesinc/libiio/issues) for bugs, improvements, or feature requests
   * [Analog Devices web forums](https://ez.analog.com/community/linux-device-drivers/linux-software-drivers) for general help on libiio and/or ADI Linux IIO drivers
-  * [The IIO mailing list](http://vger.kernel.org/vger-lists.html#linux-iio) for questions about other Linux IIO drivers, or kernel-specific IIO questions
+  * [The IIO mailing list](https://vger.kernel.org/vger-lists.html#linux-iio) for questions about other Linux IIO drivers, or kernel-specific IIO questions
 
 Weblinks:
-  * About IIO: https://wiki.analog.com/software/linux/docs/iio/iio
-  * API Documentation: http://analogdevicesinc.github.io/libiio/
-  * Libiio : http://wiki.analog.com/resources/tools-software/linux-software/libiio
+  * About IIO: https://analogdevicesinc.github.io/libiio/main/iio/index.html
+  * API Documentation: https://analogdevicesinc.github.io/libiio/
+  * Libiio : https://analogdevicesinc.github.io/libiio/main/index.html
   * Libiio internals : https://analogdevicesinc.github.io/libiio/main/theory
 
 1. The Ubuntu packages are known to work on their Debian counterpart releases.

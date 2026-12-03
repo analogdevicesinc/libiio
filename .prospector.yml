@@ -38,7 +38,7 @@ pep8:
 
 pep257:
   run: true
-    # see http://pep257.readthedocs.io/en/latest/error_codes.html
+    # see https://pep257.readthedocs.io/en/latest/error_codes.html
   disable: [
     # numpy convention
     D107,  # Missing docstring in __init__
