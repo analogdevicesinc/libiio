@@ -17,9 +17,10 @@ if (APPLE)
 endif ()
 
 if (MSVC)
-    include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../deps/wingetopt/src)
     add_library(wingetopt_lib STATIC
                 ${CMAKE_CURRENT_SOURCE_DIR}/../deps/wingetopt/src/getopt.c)
+    target_include_directories(
+        wingetopt_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../deps/wingetopt/src)
     set(GETOPT_LIBRARIES wingetopt_lib)
 else ()
     set(GETOPT_LIBRARIES "")
