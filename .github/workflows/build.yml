@@ -254,7 +254,7 @@ jobs:
               cloudsmith push raw --republish \
                 --tags "${tag}" \
                 --version "${VERSION}" \
-                adi/test-alin-repo "${tag}.zip"
+                adi/external "${tag}.zip"
               rm "${tag}.zip"
               cd -
               continue

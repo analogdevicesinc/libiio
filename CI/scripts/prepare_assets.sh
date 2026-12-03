@@ -1,4 +1,7 @@
 #!/bin/bash -e
+# Copyright (c) 2021-2026 Analog Devices, Inc.
+#
+# SPDX-License-Identifier: MIT
 
 release_artifacts() {
         local deb_linux_assets='Fedora-42 Fedora-44 Ubuntu-22.04 Ubuntu-24.04 Ubuntu-26.04 Debian-12 Debian-13 Debian-14 openSUSE-15.6 openSUSE-16.0'
