@@ -692,6 +692,10 @@ _c_get_label = _lib.iio_channel_get_label
 _c_get_label.restype = c_char_p
 _c_get_label.argtypes = (_ChannelPtr,)
 
+_c_get_parent = _lib.iio_channel_get_parent
+_c_get_parent.restype = _ChannelPtr
+_c_get_parent.argtypes = (_ChannelPtr,)
+
 _c_is_output = _lib.iio_channel_is_output
 _c_is_output.restype = c_bool
 _c_is_output.argtypes = (_ChannelPtr,)
@@ -1107,6 +1111,18 @@ class Channel(_IIO_Object):
         type: iio.Device
         """
         return self._parent
+
+    @property
+    def parent(self):
+        """
+        Parent channel of this channel, belonging to the same device.
+        Channels can be organized in a tree-like structure, for instance to
+        group the subchannels configuring a primary output channel.
+        None if the channel has no parent.
+        type: iio.Channel
+        """
+        chn = _c_get_parent(self._channel)
+        return None if bool(chn) is False else Channel(self._parent, chn)
 
     @property
     def index(self):

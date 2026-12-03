@@ -170,6 +170,8 @@ static int create_channel(struct iio_device *dev, xmlNode *node)
 			label_ptr = iio_strdup(content);
 			if (!label_ptr)
 				goto err_free_name_id;
+		} else if (!strcmp(name, "parent") || !strcmp(name, "parent-type")) {
+			/* Handled by set_channel_parents() */
 		} else if (!strcmp(name, "id")) {
 			id_ptr = iio_strdup(content);
 			if (!id_ptr)
@@ -318,8 +320,72 @@ static int create_buffers(struct iio_device *dev, xmlNode *node)
 	return 0;
 }
 
+static struct iio_channel *find_channel_by_id(
+		const struct iio_device *dev, const char *id, bool output)
+{
+	struct iio_channel *chn;
+	unsigned int i;
+
+	for (i = 0; i < iio_device_get_channels_count(dev); i++) {
+		chn = iio_device_get_channel(dev, i);
+		if (iio_channel_is_output(chn) == output && !strcmp(iio_channel_get_id(chn), id))
+			return chn;
+	}
+
+	return NULL;
+}
+
+/* Parents can be described after their subchannels: set them once all the
+ * channels of the device have been created. */
+static void set_channel_parents(struct iio_device *dev, xmlNode *node)
+{
+	const char *id, *type, *parent_id, *parent_type;
+	struct iio_channel *chn, *parent;
+	bool output, parent_output;
+	xmlAttr *attr;
+	xmlNode *n;
+
+	for (n = node->children; n; n = n->next) {
+		if (strcmp((char *)n->name, "channel"))
+			continue;
+
+		id = type = parent_id = parent_type = NULL;
+
+		for (attr = n->properties; attr; attr = attr->next) {
+			const char *name = (const char *)attr->name,
+				   *content = (const char *)attr->children->content;
+
+			if (!strcmp(name, "id"))
+				id = content;
+			else if (!strcmp(name, "type"))
+				type = content;
+			else if (!strcmp(name, "parent"))
+				parent_id = content;
+			else if (!strcmp(name, "parent-type"))
+				parent_type = content;
+		}
+
+		if (!id || !parent_id)
+			continue;
+
+		output = type && !strcmp(type, "output");
+		chn = find_channel_by_id(dev, id, output);
+		if (!chn)
+			continue;
+
+		/* The parent has the same direction, unless specified */
+		parent_output = parent_type ? !strcmp(parent_type, "output") : output;
+		parent = find_channel_by_id(dev, parent_id, parent_output);
+
+		if (!parent || iio_channel_set_parent(chn, parent))
+			chn_warn(chn, "Invalid parent channel \'%s\' (%s)\n", parent_id,
+					parent_output ? "output" : "input");
+	}
+}
+
 static int create_device(struct iio_context *ctx, xmlNode *n)
 {
+	xmlNode *dev_node = n;
 	xmlAttr *attr;
 	struct iio_device *dev;
 	int err = -ENOMEM;
@@ -414,6 +480,8 @@ static int create_device(struct iio_context *ctx, xmlNode *n)
 			continue;
 		}
 	}
+
+	set_channel_parents(dev, dev_node);
 
 	/* Handle IIOD versions that only send <buffer-attribute> or have
 	 * scan-elements but no explicit <buffer> tags. At this point,

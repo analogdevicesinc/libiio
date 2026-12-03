@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE context [
+	<!ELEMENT context (device)*>
+	<!ELEMENT device (channel | attribute)*>
+	<!ELEMENT channel (scan-element?, attribute*)>
+	<!ELEMENT attribute EMPTY>
+	<!ELEMENT scan-element EMPTY>
+	<!ATTLIST context name CDATA #REQUIRED version-major CDATA #IMPLIED version-minor CDATA #IMPLIED version-git CDATA #IMPLIED>
+	<!ATTLIST device id CDATA #REQUIRED name CDATA #IMPLIED>
+	<!ATTLIST channel id CDATA #REQUIRED type (input|output) #REQUIRED name CDATA #IMPLIED label CDATA #IMPLIED parent CDATA #IMPLIED parent-type (input|output) #IMPLIED>
+	<!ATTLIST attribute name CDATA #REQUIRED filename CDATA #IMPLIED value CDATA #IMPLIED>
+]>
+<context name="local" version-major="1" version-minor="0" version-git="test-v1">
+	<device id="iio:device0" name="test_parent_device" >
+		<channel id="altvoltage1" label="profile0" parent="altvoltage0" type="output" >
+			<attribute name="frequency" filename="out_altvoltage1_frequency" value="1000" />
+			<attribute name="phase" filename="out_altvoltage1_phase" value="0" />
+		</channel>
+		<channel id="altvoltage0" type="output" >
+			<attribute name="frequency" filename="out_altvoltage0_frequency" value="1000000" />
+		</channel>
+		<channel id="altvoltage2" label="profile1" parent="altvoltage0" parent-type="output" type="output" >
+			<attribute name="frequency" filename="out_altvoltage2_frequency" value="2000" />
+		</channel>
+		<channel id="altvoltage10" parent="altvoltage1" type="output" >
+			<attribute name="frequency" filename="out_altvoltage10_frequency" value="3000" />
+		</channel>
+		<channel id="voltage0" parent="altvoltage0" parent-type="output" type="input" >
+			<attribute name="raw" filename="in_voltage0_raw" value="500" />
+		</channel>
+		<channel id="voltage0" parent="voltage0" parent-type="input" type="output" >
+			<attribute name="raw" filename="out_voltage0_raw" value="10" />
+		</channel>
+		<channel id="voltage1" type="input" >
+			<attribute name="raw" filename="in_voltage1_raw" value="100" />
+		</channel>
+		<channel id="voltage2" parent="altvoltage0" type="input" >
+			<attribute name="raw" filename="in_voltage2_raw" value="200" />
+		</channel>
+		<channel id="voltage3" parent="voltage9" type="input" >
+			<attribute name="raw" filename="in_voltage3_raw" value="300" />
+		</channel>
+		<channel id="voltage4" parent="voltage4" type="input" >
+			<attribute name="raw" filename="in_voltage4_raw" value="400" />
+		</channel>
+	</device>
+</context>

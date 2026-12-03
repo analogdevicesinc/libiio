@@ -184,6 +184,9 @@ namespace iio
         private static extern IntPtr iio_channel_get_label(IntPtr chn);
 
         [DllImport(IioLib.dllname, CallingConvention = CallingConvention.Cdecl)]
+        private static extern IntPtr iio_channel_get_parent(IntPtr chn);
+
+        [DllImport(IioLib.dllname, CallingConvention = CallingConvention.Cdecl)]
         private static extern uint iio_channel_get_attrs_count(IntPtr chn);
 
         [DllImport(IioLib.dllname, CallingConvention = CallingConvention.Cdecl)]
@@ -243,6 +246,29 @@ namespace iio
 
         /// <summary>The label of this channel.</summary>
         public string label { get; private set; }
+
+        /// <summary>The parent channel of this channel, belonging to the same device.</summary>
+        /// <remarks>Channels can be organized in a tree-like structure, for instance
+        /// to group the subchannels configuring a primary output channel.
+        /// <c>null</c> if the channel has no parent.</remarks>
+        public Channel parent
+        {
+            get
+            {
+                IntPtr parent_ptr = iio_channel_get_parent(chn);
+
+                if (parent_ptr == IntPtr.Zero)
+                    return null;
+
+                foreach (Channel c in dev.channels)
+                {
+                    if (c.chn == parent_ptr)
+                        return c;
+                }
+
+                return new Channel(dev, parent_ptr);
+            }
+        }
 
         /// <summary>An identifier of this channel.</summary>
         /// <remarks>It is possible that two channels have the same ID,

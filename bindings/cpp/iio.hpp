@@ -439,6 +439,7 @@ public:
     cstr id() const {return iio_channel_get_id(p);}
     optstr name() const { return impl::opt(iio_channel_get_name(p));}
     optstr label() const { return impl::opt(iio_channel_get_label(p));}
+    optional<Channel> parent() const;
     bool is_output() const { return iio_channel_is_output(p);}
     bool is_scan_element() const { return iio_channel_is_scan_element(p);}
     unsigned int attrs_count() const {return iio_channel_get_attrs_count(p);}
@@ -722,6 +723,7 @@ typedef Ptr<Context, iio_context, iio_context_destroy> ContextPtr;
 inline BufferStream Block::buffer_stream() {return iio_block_get_buffer_stream(p);}
 inline Context Device::context(){return const_cast<iio_context*>(iio_device_get_context(p));}
 inline Device Channel::device() const {return const_cast<iio_device*>(iio_channel_get_device(p));}
+inline optional<Channel> Channel::parent() const {return impl::maybe<Channel>(const_cast<iio_channel*>(iio_channel_get_parent(p)));}
 inline Device Buffer::device()  {return const_cast<iio_device*>(iio_buffer_get_device(p));}
 inline size_t Channel::read(Block block, void * dst, size_t len, bool raw) const {return iio_channel_read(p, block, dst, len, raw);} // Flawfinder: ignore
 inline size_t Channel::write(Block block, void const * src, size_t len, bool raw) {return iio_channel_write(p, block, src, len, raw);}

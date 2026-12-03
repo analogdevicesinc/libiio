@@ -250,6 +250,8 @@ LIBIIO_1.1 {
 global:
 	iio_free;
 	iio_strndup;
+	iio_channel_get_parent;
+	iio_channel_set_parent;
 	iio_device_add_fwu;
 	iio_device_fwu_cancel;
 	iio_device_fwu_get_status;
