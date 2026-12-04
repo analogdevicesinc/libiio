@@ -17,6 +17,15 @@ from twister_harness import DeviceAdapter
 # Default CONFIG_LIBIIO_IIOD_NETWORK_PORT.
 IIOD_PORT = 30431
 
+XYZ = ('accel_x', 'accel_y', 'accel_z')
+
+
+def channels_mask(dev, names=XYZ):
+    """A mask enabling `names` on `dev`."""
+    mask = iio.ChannelsMask(dev)
+    mask.channels = [dev.find_channel(n) for n in names]
+    return mask
+
 
 def pytest_addoption(parser):
     parser.addoption(
