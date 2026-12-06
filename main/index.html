@@ -8,11 +8,11 @@
 
     <title>libiio Documentation &#8212; libiio v1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8e8a900e" />
-    <link rel="stylesheet" type="text/css" href="_static/app.min.css?v=7db40558" />
+    <link rel="stylesheet" type="text/css" href="_static/app.min.css?v=ee5f9556" />
     <link rel="stylesheet" type="text/css" href="_static/tabs.css?v=4c969af8" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=748bb8f3" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=995ca2c5" />
     <script src="_static/tabs.js?v=3ee01567"></script>
-    <script async="async" src="_static/app.umd.js?v=2fe15c61"></script>
+    <script async="async" src="_static/app.umd.js?v=caf7608a"></script>
     <link rel="index" title="Index" href="genindex/" />
     <link rel="search" title="Search" href="search/" />
     <link rel="next" title="Installation" href="install/" />
@@ -141,9 +141,14 @@ Content on this topic
 <li class="toctree-l1"><a class="reference internal" href="migration/">Libiio 0.x to 1.x API update guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tools_migration/">Libiio 0.x to 1.x command-line tools migration guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="theory/">Theory of Operation</a></li>
+<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-2" id="toctree-collapse-2"/><div class="collapse"><a class="reference internal" href="iio/">The Linux Subsystem</a><label for="toctree-collapse-2"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><a class="reference internal" href="iio/iio-trig-sysfs/">iio-trig-sysfs driver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="iio/iio-trig-bfin-timer/">iio-trig-bfin-timer driver</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="usage/">Usage Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="examples/">Examples</a></li>
-<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-2" id="toctree-collapse-2"/><div class="collapse"><a class="reference internal" href="api/">Library API</a><label for="toctree-collapse-2"><div class="icon"></div></label></div><ul>
+<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3" id="toctree-collapse-3"/><div class="collapse"><a class="reference internal" href="api/">Library API</a><label for="toctree-collapse-3"><div class="icon"></div></label></div><ul>
 <li class="toctree-l2"><a class="reference internal" href="api/c/top/">Top-Level Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/c/scan/">Scanning Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/c/attributes/">Attribute Functions</a></li>
@@ -157,14 +162,14 @@ Content on this topic
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="compat/">0.x Compatibility API</a></li>
-<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3" id="toctree-collapse-3"/><div class="collapse"><a class="reference internal" href="bindings/">Bindings</a><label for="toctree-collapse-3"><div class="icon"></div></label></div><ul>
-<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3-1" id="toctree-collapse-3-1"/><div class="collapse"><a class="reference internal" href="api/python/">Python Bindings</a><label for="toctree-collapse-3-1"><div class="icon"></div></label></div><ul>
+<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4" id="toctree-collapse-4"/><div class="collapse"><a class="reference internal" href="bindings/">Bindings</a><label for="toctree-collapse-4"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4-1" id="toctree-collapse-4-1"/><div class="collapse"><a class="reference internal" href="api/python/">Python Bindings</a><label for="toctree-collapse-4-1"><div class="icon"></div></label></div><ul>
 <li class="toctree-l3"><a class="reference internal" href="api/python/context/">Contexts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/python/buffer/">Buffer</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/python/device/">Device</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/python/channel/">Channels</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/python/trigger/">Trigger</a></li>
-<li class="toctree-l3"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3-1-1" id="toctree-collapse-3-1-1"/><div class="collapse"><a class="reference internal" href="api/python/examples/">Examples</a><label for="toctree-collapse-3-1-1"><div class="icon"></div></label></div><ul>
+<li class="toctree-l3"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4-1-1" id="toctree-collapse-4-1-1"/><div class="collapse"><a class="reference internal" href="api/python/examples/">Examples</a><label for="toctree-collapse-4-1-1"><div class="icon"></div></label></div><ul>
 <li class="toctree-l4"><a class="reference internal" href="api/python/iio_readdev/">iio_readdev</a></li>
 <li class="toctree-l4"><a class="reference internal" href="api/python/iio_writedev/">iio_writedev</a></li>
 <li class="toctree-l4"><a class="reference internal" href="api/python/iio_attr/">iio_attr</a></li>
@@ -173,7 +178,7 @@ Content on this topic
 </li>
 </ul>
 </li>
-<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3-2" id="toctree-collapse-3-2"/><div class="collapse"><a class="reference internal" href="api/csharp/">C# Bindings</a><label for="toctree-collapse-3-2"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4-2" id="toctree-collapse-4-2"/><div class="collapse"><a class="reference internal" href="api/csharp/">C# Bindings</a><label for="toctree-collapse-4-2"><div class="icon"></div></label></div><ul>
 <li class="toctree-l3"><a class="reference internal" href="api/csharp/context/">Context</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/csharp/device/">Device</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/csharp/firmwareupload/">FirmwareUpload</a></li>
@@ -196,7 +201,7 @@ Content on this topic
 <li class="toctree-l3"><a class="reference internal" href="api/csharp/examples/">Examples</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3-3" id="toctree-collapse-3-3"/><div class="collapse"><a class="reference internal" href="api/cpp/">C++ Bindings</a><label for="toctree-collapse-3-3"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4-3" id="toctree-collapse-4-3"/><div class="collapse"><a class="reference internal" href="api/cpp/">C++ Bindings</a><label for="toctree-collapse-4-3"><div class="icon"></div></label></div><ul>
 <li class="toctree-l3"><a class="reference internal" href="api/cpp/context/">Context</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/cpp/device/">Device</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/cpp/channel/">Channel</a></li>
@@ -217,7 +222,7 @@ Content on this topic
 </li>
 </ul>
 </li>
-<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4" id="toctree-collapse-4"/><div class="collapse"><a class="reference internal" href="tools/">Command Line Tools</a><label for="toctree-collapse-4"><div class="icon"></div></label></div><ul>
+<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-5" id="toctree-collapse-5"/><div class="collapse"><a class="reference internal" href="tools/">Command Line Tools</a><label for="toctree-collapse-5"><div class="icon"></div></label></div><ul>
 <li class="toctree-l2"><a class="reference internal" href="tools/iio_attr/">iio_attr</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/iio_info/">iio_info</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/iio_genxml/">iio_genxml</a></li>
@@ -320,7 +325,7 @@ Content on this topic
 <tbody>
 <tr class="row-even"><td><p><a class="icon link reference external" href="https://analogdevicesinc.github.io/system-level/software/libiio/cli/#libiio-cli" target="_blank" title="(in System Level Documentation)"><span>Libiio command line utility</span></a></p></td>
 <td><p>Windows, Linux, macOS</p></td>
-<td><p><a class="icon link reference external" href="https://wiki.analog.com/resources/tools-software/linux-software/libiio/iio_info" target="_blank">iio_info</a>, <a class="icon link reference external" href="https://wiki.analog.com/resources/tools-software/linux-software/libiio/iio_attr" target="_blank">iio_attr</a>, <a class="icon link reference external" href="https://wiki.analog.com/resources/tools-software/linux-software/libiio/iio_readdev" target="_blank">iio_readdev</a>, <a class="icon link reference external" href="https://wiki.analog.com/resources/tools-software/linux-software/libiio/iio_writedev" target="_blank">iio_writedev</a>, <a class="icon link reference external" href="https://wiki.analog.com/resources/tools-software/linux-software/libiio/iio_reg" target="_blank">iio_reg</a> for interacting with IIO devices from your favorite shell. These are included in the default builds, but many distributions package them into a separate libiio-utils package. When you want to try a simple example, check these out.</p></td>
+<td><p><a class="icon link reference external" href="https://analogdevicesinc.github.io/libiio/main/tools/iio_info.html" target="_blank">iio_info</a>, <a class="icon link reference external" href="https://analogdevicesinc.github.io/libiio/main/tools/iio_attr.html" target="_blank">iio_attr</a>, <a class="icon link reference external" href="https://analogdevicesinc.github.io/libiio/main/tools/iio_rwdev.html" target="_blank">iio_readdev</a>, <a class="icon link reference external" href="https://analogdevicesinc.github.io/libiio/main/tools/iio_rwdev.html" target="_blank">iio_writedev</a>, <a class="icon link reference external" href="https://analogdevicesinc.github.io/libiio/main/tools/iio_reg.html" target="_blank">iio_reg</a> for interacting with IIO devices from your favorite shell. These are included in the default builds, but many distributions package them into a separate libiio-utils package. When you want to try a simple example, check these out.</p></td>
 </tr>
 <tr class="row-odd"><td><a class="icon link reference external image-reference" href="https://github.com/analogdevicesinc/pyadi-iio" target="_blank"><img alt="PyADI-IIO logo" src="_images/PyADI-IIO_Logo_72.png" />
 </a>
@@ -338,7 +343,7 @@ Content on this topic
 </a>
 </td>
 <td><p><a class="icon link reference external" href="https://www.mathworks.com/support/sysreq.html" target="_blank">Windows, Linux, macOS</a></p></td>
-<td><p>Use libIIO to Connect MATLAB® and Simulink® to <a class="icon link reference external" href="https://www.mathworks.com/hardware-support/adalm-pluto-radio.html" target="_blank">PlutoSDR</a>, <a class="icon link reference external" href="https://www.mathworks.com/hardware-support/zynq-sdr.html" target="_blank">ADRV9361-Z7035 RF SoM, or AD9361 based evaluation boards</a>, and other <a class="icon link reference external" href="https://www.mathworks.com/products/connections/product_detail/adi-rf-transceivers.html" target="_blank">RF</a> <a class="icon link reference external" href="https://www.mathworks.com/matlabcentral/fileexchange/72645-analog-devices-inc-transceiver-toolbox" target="_blank">platforms</a>, <a class="icon link reference external" href="https://wiki.analog.com/resources/tools-software/hsx-toolbox" target="_blank">high speed converters</a>, and <a class="icon link reference external" href="https://wiki.analog.com/resources/tools-software/sensor-toolbox" target="_blank">sensors</a> to prototype, verify, and test practical systems. Request a <a class="icon link reference external" href="https://www.mathworks.com/campaigns/products/trials.html?prodcode=CM" target="_blank">zero-cost trial</a> and then explore and experiment with a variety of <a class="icon link reference external" href="https://www.mathworks.com/hardware-support/adalm-pluto-radio.html" target="_blank">signal processing and radio examples</a>.</p></td>
+<td><p>Use libIIO to Connect MATLAB® and Simulink® to <a class="icon link reference external" href="https://www.mathworks.com/hardware-support/adalm-pluto-radio.html" target="_blank">PlutoSDR</a>, <a class="icon link reference external" href="https://www.mathworks.com/hardware-support/zynq-sdr.html" target="_blank">ADRV9361-Z7035 RF SoM, or AD9361 based evaluation boards</a>, and other <a class="icon link reference external" href="https://www.mathworks.com/products/connections/product_detail/adi-rf-transceivers.html" target="_blank">RF</a> <a class="icon link reference external" href="https://www.mathworks.com/matlabcentral/fileexchange/72645-analog-devices-inc-transceiver-toolbox" target="_blank">platforms</a>, <a class="icon link reference external" href="https://analogdevicesinc.github.io/HighSpeedConverterToolbox/" target="_blank">high speed converters</a>, and <a class="icon link reference external" href="https://analogdevicesinc.github.io/PrecisionToolbox/" target="_blank">sensors</a> to prototype, verify, and test practical systems. Request a <a class="icon link reference external" href="https://www.mathworks.com/campaigns/products/trials.html?prodcode=CM" target="_blank">zero-cost trial</a> and then explore and experiment with a variety of <a class="icon link reference external" href="https://www.mathworks.com/hardware-support/adalm-pluto-radio.html" target="_blank">signal processing and radio examples</a>.</p></td>
 </tr>
 <tr class="row-even"><td><a class="icon link reference external image-reference" href="https://www.gnuradio.org/" target="_blank"><img alt="GNU Radio logo" src="_images/GNURadio_logo.png" style="width: 150px;" />
 </a>
@@ -362,7 +367,7 @@ Content on this topic
 <td><p><a class="icon link reference external" href="https://github.com/f4exb/sdrangel/releases/latest" target="_blank">SDRangel</a> is an Open Source Qt5 / OpenGL 3.0+ SDR and signal analyzer frontend to various hardware. Check the <a class="icon link reference external" href="https://groups.io/g/sdrangel" target="_blank">discussion group</a> and <a class="icon link reference external" href="https://github.com/f4exb/sdrangel/wiki" target="_blank">wiki</a>. While SDRangel seeks to be approachable, it is targeted towards the experienced SDR user with some digital signal processing understanding. It supports libIIO for the PlutoSDR, and can be extended to support many other IIO devices.</p></td>
 </tr>
 <tr class="row-odd"><td><div class="app-logo-name docutils container">
-<a class="icon link reference external image-reference" href="https://wiki.analog.com/university/tools/m2k/scopy" target="_blank"><img alt="Scopy logo" src="_images/scopy.png" />
+<a class="icon link reference external image-reference" href="https://analogdevicesinc.github.io/scopy/" target="_blank"><img alt="Scopy logo" src="_images/scopy.png" />
 </a>
 <p><strong>Scopy</strong></p>
 </div>
@@ -413,6 +418,7 @@ Content on this topic
 <li class="toctree-l1"><a class="reference internal" href="migration/">Libiio 0.x to 1.x API update guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tools_migration/">Libiio 0.x to 1.x command-line tools migration guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="theory/">Theory of Operation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="iio/">The Linux Subsystem</a></li>
 <li class="toctree-l1"><a class="reference internal" href="usage/">Usage Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="examples/">Examples</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/">Library API</a></li>

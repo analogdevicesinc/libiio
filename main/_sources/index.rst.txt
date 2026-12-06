@@ -73,7 +73,7 @@ Use libiio with your favourite open source or commercial signal processing frame
      - Description
    * - :external+system-level:ref:`libiio cli`
      - Windows, Linux, macOS
-     - `iio_info <https://wiki.analog.com/resources/tools-software/linux-software/libiio/iio_info>`_, `iio_attr <https://wiki.analog.com/resources/tools-software/linux-software/libiio/iio_attr>`_, `iio_readdev <https://wiki.analog.com/resources/tools-software/linux-software/libiio/iio_readdev>`_, `iio_writedev <https://wiki.analog.com/resources/tools-software/linux-software/libiio/iio_writedev>`_, `iio_reg <https://wiki.analog.com/resources/tools-software/linux-software/libiio/iio_reg>`_ for interacting with IIO devices from your favorite shell. These are included in the default builds, but many distributions package them into a separate libiio-utils package. When you want to try a simple example, check these out.
+     - `iio_info <https://analogdevicesinc.github.io/libiio/main/tools/iio_info.html>`_, `iio_attr <https://analogdevicesinc.github.io/libiio/main/tools/iio_attr.html>`_, `iio_readdev <https://analogdevicesinc.github.io/libiio/main/tools/iio_rwdev.html>`_, `iio_writedev <https://analogdevicesinc.github.io/libiio/main/tools/iio_rwdev.html>`_, `iio_reg <https://analogdevicesinc.github.io/libiio/main/tools/iio_reg.html>`_ for interacting with IIO devices from your favorite shell. These are included in the default builds, but many distributions package them into a separate libiio-utils package. When you want to try a simple example, check these out.
    * - .. image:: _static/PyADI-IIO_Logo_72.png
           :alt: PyADI-IIO logo
           :target: https://github.com/analogdevicesinc/pyadi-iio
@@ -90,7 +90,7 @@ Use libiio with your favourite open source or commercial signal processing frame
           :alt: MathWorks logo
           :target: https://www.mathworks.com/discovery/sdr
      - `Windows, Linux, macOS <https://www.mathworks.com/support/sysreq.html>`_
-     - Use libIIO to Connect MATLAB® and Simulink® to `PlutoSDR <https://www.mathworks.com/hardware-support/adalm-pluto-radio.html>`_, `ADRV9361-Z7035 RF SoM, or AD9361 based evaluation boards <https://www.mathworks.com/hardware-support/zynq-sdr.html>`_, and other `RF <https://www.mathworks.com/products/connections/product_detail/adi-rf-transceivers.html>`_ `platforms <https://www.mathworks.com/matlabcentral/fileexchange/72645-analog-devices-inc-transceiver-toolbox>`_, `high speed converters <https://wiki.analog.com/resources/tools-software/hsx-toolbox>`_, and `sensors <https://wiki.analog.com/resources/tools-software/sensor-toolbox>`_ to prototype, verify, and test practical systems. Request a `zero-cost trial <https://www.mathworks.com/campaigns/products/trials.html?prodcode=CM>`_ and then explore and experiment with a variety of `signal processing and radio examples <https://www.mathworks.com/hardware-support/adalm-pluto-radio.html>`_.
+     - Use libIIO to Connect MATLAB® and Simulink® to `PlutoSDR <https://www.mathworks.com/hardware-support/adalm-pluto-radio.html>`_, `ADRV9361-Z7035 RF SoM, or AD9361 based evaluation boards <https://www.mathworks.com/hardware-support/zynq-sdr.html>`_, and other `RF <https://www.mathworks.com/products/connections/product_detail/adi-rf-transceivers.html>`_ `platforms <https://www.mathworks.com/matlabcentral/fileexchange/72645-analog-devices-inc-transceiver-toolbox>`_, `high speed converters <https://analogdevicesinc.github.io/HighSpeedConverterToolbox/>`_, and `sensors <https://analogdevicesinc.github.io/PrecisionToolbox/>`_ to prototype, verify, and test practical systems. Request a `zero-cost trial <https://www.mathworks.com/campaigns/products/trials.html?prodcode=CM>`_ and then explore and experiment with a variety of `signal processing and radio examples <https://www.mathworks.com/hardware-support/adalm-pluto-radio.html>`_.
    * - .. image:: _static/GNURadio_logo.png
           :width: 150px
           :alt: GNU Radio logo
@@ -116,7 +116,7 @@ Use libiio with your favourite open source or commercial signal processing frame
 
           .. image:: _static/scopy.png
              :alt: Scopy logo
-             :target: https://wiki.analog.com/university/tools/m2k/scopy
+             :target: https://analogdevicesinc.github.io/scopy/
 
           **Scopy**
      - Windows, Linux, macOS
@@ -176,6 +176,7 @@ Project Pages
    migration
    tools_migration
    theory
+   The Linux Subsystem <iio/index>
    usage
    examples
    api

@@ -8,11 +8,11 @@
 
     <title>Python Bindings &#8212; libiio v1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8e8a900e" />
-    <link rel="stylesheet" type="text/css" href="../../_static/app.min.css?v=7db40558" />
+    <link rel="stylesheet" type="text/css" href="../../_static/app.min.css?v=ee5f9556" />
     <link rel="stylesheet" type="text/css" href="../../_static/tabs.css?v=4c969af8" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=748bb8f3" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=995ca2c5" />
     <script src="../../_static/tabs.js?v=3ee01567"></script>
-    <script async="async" src="../../_static/app.umd.js?v=2fe15c61"></script>
+    <script async="async" src="../../_static/app.umd.js?v=caf7608a"></script>
     <link rel="index" title="Index" href="../../genindex/" />
     <link rel="search" title="Search" href="../../search/" />
     <link rel="next" title="Contexts" href="context/" />
@@ -135,9 +135,14 @@ Content on this topic
 <li class="toctree-l1"><a class="reference internal" href="../../migration/">Libiio 0.x to 1.x API update guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../tools_migration/">Libiio 0.x to 1.x command-line tools migration guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../theory/">Theory of Operation</a></li>
+<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-2" id="toctree-collapse-2"/><div class="collapse"><a class="reference internal" href="../../iio/">The Linux Subsystem</a><label for="toctree-collapse-2"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../iio/iio-trig-sysfs/">iio-trig-sysfs driver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../iio/iio-trig-bfin-timer/">iio-trig-bfin-timer driver</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="../../usage/">Usage Model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../examples/">Examples</a></li>
-<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-2" id="toctree-collapse-2"/><div class="collapse"><a class="reference internal" href="../">Library API</a><label for="toctree-collapse-2"><div class="icon"></div></label></div><ul>
+<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3" id="toctree-collapse-3"/><div class="collapse"><a class="reference internal" href="../">Library API</a><label for="toctree-collapse-3"><div class="icon"></div></label></div><ul>
 <li class="toctree-l2"><a class="reference internal" href="../c/top/">Top-Level Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../c/scan/">Scanning Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../c/attributes/">Attribute Functions</a></li>
@@ -151,14 +156,14 @@ Content on this topic
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../compat/">0.x Compatibility API</a></li>
-<li class="toctree-l1 current"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3" id="toctree-collapse-3" checked=""/><div class="collapse"><a class="reference internal" href="../../bindings/">Bindings</a><label for="toctree-collapse-3"><div class="icon"></div></label></div><ul class="current">
-<li class="toctree-l2 current"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3-1" id="toctree-collapse-3-1" checked=""/><div class="collapse"><a class="current reference internal" href="#">Python Bindings</a><label for="toctree-collapse-3-1"><div class="icon"></div></label></div><ul>
+<li class="toctree-l1 current"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4" id="toctree-collapse-4" checked=""/><div class="collapse"><a class="reference internal" href="../../bindings/">Bindings</a><label for="toctree-collapse-4"><div class="icon"></div></label></div><ul class="current">
+<li class="toctree-l2 current"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4-1" id="toctree-collapse-4-1" checked=""/><div class="collapse"><a class="current reference internal" href="#">Python Bindings</a><label for="toctree-collapse-4-1"><div class="icon"></div></label></div><ul>
 <li class="toctree-l3"><a class="reference internal" href="context/">Contexts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="buffer/">Buffer</a></li>
 <li class="toctree-l3"><a class="reference internal" href="device/">Device</a></li>
 <li class="toctree-l3"><a class="reference internal" href="channel/">Channels</a></li>
 <li class="toctree-l3"><a class="reference internal" href="trigger/">Trigger</a></li>
-<li class="toctree-l3"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3-1-1" id="toctree-collapse-3-1-1"/><div class="collapse"><a class="reference internal" href="examples/">Examples</a><label for="toctree-collapse-3-1-1"><div class="icon"></div></label></div><ul>
+<li class="toctree-l3"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4-1-1" id="toctree-collapse-4-1-1"/><div class="collapse"><a class="reference internal" href="examples/">Examples</a><label for="toctree-collapse-4-1-1"><div class="icon"></div></label></div><ul>
 <li class="toctree-l4"><a class="reference internal" href="iio_readdev/">iio_readdev</a></li>
 <li class="toctree-l4"><a class="reference internal" href="iio_writedev/">iio_writedev</a></li>
 <li class="toctree-l4"><a class="reference internal" href="iio_attr/">iio_attr</a></li>
@@ -167,7 +172,7 @@ Content on this topic
 </li>
 </ul>
 </li>
-<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3-2" id="toctree-collapse-3-2"/><div class="collapse"><a class="reference internal" href="../csharp/">C# Bindings</a><label for="toctree-collapse-3-2"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4-2" id="toctree-collapse-4-2"/><div class="collapse"><a class="reference internal" href="../csharp/">C# Bindings</a><label for="toctree-collapse-4-2"><div class="icon"></div></label></div><ul>
 <li class="toctree-l3"><a class="reference internal" href="../csharp/context/">Context</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../csharp/device/">Device</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../csharp/firmwareupload/">FirmwareUpload</a></li>
@@ -190,7 +195,7 @@ Content on this topic
 <li class="toctree-l3"><a class="reference internal" href="../csharp/examples/">Examples</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3-3" id="toctree-collapse-3-3"/><div class="collapse"><a class="reference internal" href="../cpp/">C++ Bindings</a><label for="toctree-collapse-3-3"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4-3" id="toctree-collapse-4-3"/><div class="collapse"><a class="reference internal" href="../cpp/">C++ Bindings</a><label for="toctree-collapse-4-3"><div class="icon"></div></label></div><ul>
 <li class="toctree-l3"><a class="reference internal" href="../cpp/context/">Context</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../cpp/device/">Device</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../cpp/channel/">Channel</a></li>
@@ -211,7 +216,7 @@ Content on this topic
 </li>
 </ul>
 </li>
-<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4" id="toctree-collapse-4"/><div class="collapse"><a class="reference internal" href="../../tools/">Command Line Tools</a><label for="toctree-collapse-4"><div class="icon"></div></label></div><ul>
+<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-5" id="toctree-collapse-5"/><div class="collapse"><a class="reference internal" href="../../tools/">Command Line Tools</a><label for="toctree-collapse-5"><div class="icon"></div></label></div><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../tools/iio_attr/">iio_attr</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tools/iio_info/">iio_info</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tools/iio_genxml/">iio_genxml</a></li>

@@ -108,7 +108,7 @@ SEE ALSO
 **iio_reg**\ (1), **libiio**\ (3)
 
 libiio home page:
-**https://wiki.analog.com/resources/tools-software/linux-software/libiio**
+**https://analogdevicesinc.github.io/libiio/main/index.html**
 
 libiio code: **https://github.com/analogdevicesinc/libiio**
 

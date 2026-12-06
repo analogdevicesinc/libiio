@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta content="The Industrial I/O subsystem supports devices that are, in some sense, analog to digital or digital to analog converters: ADCs, DACs, accelerometers, gyros, IMUs, capacitance to digital converters, pressure, light, proximity and temperature sensors, magnetometers, DDS, PLLs and variable/programmable gain amplifiers." name="description" />
+
+    <title>Linux Industrial I/O Subsystem &#8212; libiio v1.0 documentation</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8e8a900e" />
+    <link rel="stylesheet" type="text/css" href="../_static/app.min.css?v=ee5f9556" />
+    <link rel="stylesheet" type="text/css" href="../_static/tabs.css?v=4c969af8" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=995ca2c5" />
+    <script src="../_static/tabs.js?v=3ee01567"></script>
+    <script async="async" src="../_static/app.umd.js?v=caf7608a"></script>
+    <link rel="index" title="Index" href="../genindex/" />
+    <link rel="search" title="Search" href="../search/" />
+    <link rel="next" title="iio-trig-sysfs driver" href="iio-trig-sysfs/" />
+    <link rel="prev" title="Theory of Operation" href="../theory/" />
+   
+  
+  
+  
+  <meta name="repository" content="libiio">
+  <meta name="version" content="main">
+  
+    <meta name="page_source_suffix" content=".rst">
+  
+  
+  
+
+
+<style>
+  body {
+    
+  }
+
+  body.dark {
+    
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body:not(.light) {
+      
+    }
+  }
+</style>
+  </head>
+  
+    <body>
+  
+  <input type="checkbox" id="input-show-toc">
+  <input type="checkbox" id="input-show-localtoc">
+  <input type="checkbox" id="input-show-repotoc">
+
+  
+  <div class="search-area">
+    <form action="" method="get">
+      <input type="text" name="q" aria-labelledby="search-documentation" value="" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="search" placeholder="Search"/>
+      <button class="icon"></button>
+    </form>
+  </div>
+  
+
+  <header>
+    <div id="left">
+      <label id="show-sidebar" class="icon" for="input-show-toc" title="Show/hide index"></label>
+    </div>
+    <div id="right">
+      <span>
+        <a id="logo-org" href="https://developer.analog.com/" aria-label="Analog Devices Inc. landing page"></a>
+        <div class="vertical-divider"></div>
+        
+        <label id="show-repotoc" for="input-show-repotoc" title="Show/hide docs">Documentation</label>
+        
+        <a id="logo" href="../">
+          <div>libiio</div>
+        </a>
+      </span>
+      <span class="reverse">
+        <label id="show-localtoc" class="icon" for="input-show-localtoc" title="Show/hide contents"></label>
+      </span>
+    </div>
+  </header>
+
+
+  <div class="repotoc-tree overlay">
+    <root>
+  <a href="../index.html" class="current">libiio</a>
+</root>
+
+  </div>
+    <div class="localtoc">
+      <div class="tocwrapper">
+        <div class="header localtoc-header">
+          <a id="scroll-up" href="#top-anchor" title="Back to top"></a>
+        </div>
+        <nav>
+          <ul>
+<li><a class="reference internal" href="#">Linux Industrial I/O Subsystem</a><ul>
+<li><a class="reference internal" href="#overview">Overview</a><ul>
+<li><a class="reference internal" href="#triggers">Triggers</a></li>
+<li><a class="reference internal" href="#ring-buffer">Ring buffer</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pointers">Pointers</a></li>
+</ul>
+</li>
+</ul>
+
+        </nav>
+      </div>
+    </div>
+
+  
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+    <a id="no-logo" href="../">
+      libiio
+    </a><input id="input-switch-toc" type="checkbox">
+<label id="show-repotoc" for="input-switch-toc">
+All content
+</label>
+<label id="show-toc" for="input-switch-toc">
+Content on this topic
+</label>
+<div class="repotoc-tree">
+  <root>
+  <a href="../index.html" class="current">libiio</a>
+</root>
+
+</div>
+<div class="toc-tree">
+  <ul class="current">
+<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-1" id="toctree-collapse-1"/><div class="collapse"><a class="reference internal" href="../install/">Installation</a><label for="toctree-collapse-1"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><a class="reference internal" href="../install/source/">Building from Source</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../migration/">Libiio 0.x to 1.x API update guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tools_migration/">Libiio 0.x to 1.x command-line tools migration guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../theory/">Theory of Operation</a></li>
+<li class="toctree-l1 current"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-2" id="toctree-collapse-2" checked=""/><div class="collapse"><a class="current reference internal" href="#">The Linux Subsystem</a><label for="toctree-collapse-2"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><a class="reference internal" href="iio-trig-sysfs/">iio-trig-sysfs driver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="iio-trig-bfin-timer/">iio-trig-bfin-timer driver</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../usage/">Usage Model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/">Examples</a></li>
+<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-3" id="toctree-collapse-3"/><div class="collapse"><a class="reference internal" href="../api/">Library API</a><label for="toctree-collapse-3"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/top/">Top-Level Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/scan/">Scanning Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/attributes/">Attribute Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/context/">Context Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/device/">Device Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/channel/">Channel Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/buffer/">Buffer Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/event/">Event Handling Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/hwmon/">Hardware Monitoring Devices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/c/debug/">Debug and Low-Level Functions</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../compat/">0.x Compatibility API</a></li>
+<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4" id="toctree-collapse-4"/><div class="collapse"><a class="reference internal" href="../bindings/">Bindings</a><label for="toctree-collapse-4"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4-1" id="toctree-collapse-4-1"/><div class="collapse"><a class="reference internal" href="../api/python/">Python Bindings</a><label for="toctree-collapse-4-1"><div class="icon"></div></label></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/python/context/">Contexts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/python/buffer/">Buffer</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/python/device/">Device</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/python/channel/">Channels</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/python/trigger/">Trigger</a></li>
+<li class="toctree-l3"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4-1-1" id="toctree-collapse-4-1-1"/><div class="collapse"><a class="reference internal" href="../api/python/examples/">Examples</a><label for="toctree-collapse-4-1-1"><div class="icon"></div></label></div><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api/python/iio_readdev/">iio_readdev</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api/python/iio_writedev/">iio_writedev</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api/python/iio_attr/">iio_attr</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api/python/iio_info/">iio_info</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4-2" id="toctree-collapse-4-2"/><div class="collapse"><a class="reference internal" href="../api/csharp/">C# Bindings</a><label for="toctree-collapse-4-2"><div class="icon"></div></label></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/context/">Context</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/device/">Device</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/firmwareupload/">FirmwareUpload</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/fwustatus/">FwuStatus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/channel/">Channel</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/buffer/">IOBuffer</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/block/">Block</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/trigger/">Trigger</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/scan/">Scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/eventstream/">EventStream</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/event/">IIOEvent</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/stream/">Stream</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/iioobject/">IIOObject</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/attr/">Attr</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/channelsmask/">ChannelsMask</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/bufferstream/">BufferStream</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/version/">Version</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/iiocontextparams/">IioContextParams</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/iiologlevel/">IioLogLevel</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/csharp/examples/">Examples</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-4-3" id="toctree-collapse-4-3"/><div class="collapse"><a class="reference internal" href="../api/cpp/">C++ Bindings</a><label for="toctree-collapse-4-3"><div class="icon"></div></label></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/context/">Context</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/device/">Device</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/channel/">Channel</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/buffer/">Buffer</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/block/">Block</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/stream/">Stream</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/bufferstream/">BufferStream</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/channelsmask/">ChannelsMask</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/scan/">Scan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/eventstream/">EventStream</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/event/">Event</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/attr/">Attr</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/ptr/">Ptr</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/cstr/">cstr</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/error/">error</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/cpp/examples/">Examples</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><input class="toctree-collapse" type="checkbox" name="toctree-collapse-5" id="toctree-collapse-5"/><div class="collapse"><a class="reference internal" href="../tools/">Command Line Tools</a><label for="toctree-collapse-5"><div class="icon"></div></label></div><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tools/iio_attr/">iio_attr</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tools/iio_info/">iio_info</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tools/iio_genxml/">iio_genxml</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tools/iio_rwdev/">iio_rwdev</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tools/iio_reg/">iio_reg</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tools/iio_stresstest/">iio_stresstest</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tools/iio_daqiri_bench/">iio_daqiri_bench</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../iiod/">IIOD: libiio Server Daemon</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../daqiri-backend/">DAQIRI backend</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../zephyr/">Zephyr Port</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tls_userguide/">Encrypting Connections to iiod with stunnel</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../training/">Training Material</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../related/">Related Projects</a></li>
+</ul>
+
+
+</div>
+        </div>
+      </div>
+
+  <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper" id="top-anchor">
+          <div class="body-header">
+  <nav class="breadcrumb empty"><ol></ol></nav>
+</div>
+          <div class="body" role="main">
+            
+  <section id="linux-industrial-i-o-subsystem">
+<h1>Linux Industrial I/O Subsystem<a class="headerlink" href="#linux-industrial-i-o-subsystem" title="Link to this heading"></a></h1>
+<img alt="../_images/iio_logo.png" class="align-right" src="../_images/iio_logo.png" />
+<p>The Industrial I/O subsystem supports devices that are, in some sense, analog
+to digital or digital to analog converters: ADCs, DACs, accelerometers, gyros,
+IMUs, capacitance to digital converters, pressure, light, proximity and
+temperature sensors, magnetometers, DDS, PLLs and variable/programmable gain
+amplifiers.</p>
+<p>It fills the gap between hwmon, aimed at low sample rate sensors such as fan
+speed control and temperature measurement, and input, aimed at human interaction
+devices such as keyboards, mice, touch screens and joysticks. In some cases
+there is considerable overlap between these and IIO.</p>
+<p>A typical IIO device is connected via SPI or I2C. DMA operated devices, such as
+those connected to a high speed synchronous serial or parallel interface or to
+FPGA peripherals, are also supported. Unlike SPI or I2C, these are not
+abstracted by Linux bus drivers, so they depend on the processor platform.</p>
+<p>The kernel-side documentation is available in the
+<a class="icon link reference external" href="https://www.kernel.org/doc/html/latest/driver-api/iio/index.html" target="_blank" title="(in The Linux Kernel v7.4.0-rc5)"><span class="xref std std-doc">Linux kernel documentation</span></a>.
+This page covers what is specific to Analog Devices devices. For the user space
+side, see <a class="reference internal" href="../theory/"><span class="doc">Theory of Operation</span></a> and <a class="reference internal" href="../usage/"><span class="doc">Usage Model</span></a>.</p>
+<section id="overview">
+<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading"></a></h2>
+<a class="reference internal image-reference" href="../_images/iio_block_view.png"><img alt="../_images/iio_block_view.png" src="../_images/iio_block_view.png" style="width: 500px;" />
+</a>
+<p>The subsystem provides:</p>
+<ul class="simple">
+<li><p>Device registration and handling.</p></li>
+<li><p>Polled access to device channels via sysfs.</p></li>
+<li><p>Event chrdevs, a route to user space for hardware triggered events such as
+threshold or free-fall detection. An event carries only an event code and a
+timestamp, any associated data must be read by polling. Events are enabled
+and disabled via sysfs.</p></li>
+<li><p>Hardware ring buffers, found on some sensors, which reduce the load on the
+host CPU by buffering samples based on an internal sampling clock. Each has
+an event chrdev, for example to signal that the buffer is 50% full, and an
+access chrdev to read back the raw data.</p></li>
+<li><p>Triggers and software ring buffers (IIO lock free ring or kfifo).</p></li>
+</ul>
+<section id="triggers">
+<h3>Triggers<a class="headerlink" href="#triggers" title="Link to this heading"></a></h3>
+<p>Data capture can be started by an external signal (trigger), such as a data
+ready signal, a GPIO line, a periodic interrupt or a user space read of a sysfs
+file. One trigger can start the capture of several sensors, and a trigger can be
+unrelated to the sensor itself. Triggers fill the software ring buffers the
+same way hardware buffers are filled. See <a class="reference internal" href="../usage/"><span class="doc">Usage Model</span></a> for how libiio assigns
+triggers.</p>
+<div class="toctree-wrapper compound">
+</div>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>name</p></th>
+<th class="head"><p>description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>iio-trig-gpio</p></td>
+<td><p>Provides support for using GPIO pins as IIO triggers.</p></td>
+</tr>
+<tr class="row-odd"><td><p>iio-trig-rtc</p></td>
+<td><p>Provides support for using periodic capable real time clocks as IIO
+triggers.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="iio-trig-sysfs/"><span class="doc">iio-trig-sysfs driver</span></a></p></td>
+<td><p>Provides support for using SYSFS entry as IIO triggers.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="iio-trig-bfin-timer/"><span class="doc">iio-trig-bfin-timer driver</span></a></p></td>
+<td><p>Provides support for using a Blackfin timer as IIO triggers.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="ring-buffer">
+<h3>Ring buffer<a class="headerlink" href="#ring-buffer" title="Link to this heading"></a></h3>
+<a class="reference internal image-reference" href="../_images/ringbuffer.png"><img alt="../_images/ringbuffer.png" class="align-left" src="../_images/ringbuffer.png" style="width: 400px;" />
+</a>
+<p>A ring buffer, or circular buffer, is a fixed-size buffer used as if it were
+connected end-to-end, which makes it well suited to producer-consumer data
+streams. A producer such as an ADC may be allowed to overwrite old data if the
+consumer, such as a user space application, momentarily cannot keep up, but the
+buffer is normally sized so that this never happens.</p>
+<div class="clear-both"></div></section>
+</section>
+<section id="pointers">
+<h2>Pointers<a class="headerlink" href="#pointers" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>IIO mailing list: <a class="reference external" href="mailto:linux-iio&#37;&#52;&#48;vger&#46;kernel&#46;org">linux-iio<span>&#64;</span>vger<span>&#46;</span>kernel<span>&#46;</span>org</a></p></li>
+<li><p><a class="icon link reference external" href="https://www.kernel.org/doc/Documentation/ABI/testing/sysfs-bus-iio" target="_blank">IIO ABI documentation</a></p></li>
+<li><p><a class="icon link reference external" href="https://github.com/analogdevicesinc/iio-oscilloscope" target="_blank">IIO Oscilloscope</a></p></li>
+<li><p><a class="icon link reference external" href="https://events.static.linuxfound.org/sites/events/files/slides/iio_high_speed.pdf" target="_blank">IIO High Speed</a></p></li>
+<li><p><a class="icon link reference external" href="https://video.fosdem.org/2015/devroom-software_defined_radio/iiosdr.mp4" target="_blank">Software Defined Radio using the IIO framework</a></p></li>
+<li><p><a class="icon link reference external" href="https://www.youtube.com/watch?v=p_VntEwUe24" target="_blank">LibIIO - A Library for Interfacing with Linux IIO Devices - Dan Nechita, Analog Devices Inc</a></p></li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+              <div class="related">
+                &nbsp;
+    <a href="../theory/" title="Previous document (Alt+Shift+LeftArrow)" class="prev">Theory of Operation</a>
+    <a href="iio-trig-sysfs/" title="Next document (Alt+Shift+RightArrow)" class="next">iio-trig-sysfs driver</a>
+              </div>
+          
+        </div>
+      </div>
+  </div>
+
+  <label id="cancel-area-show-toc" for="input-show-toc"></label>
+  <label id="cancel-area-show-localtoc" for="input-show-localtoc"></label>
+    <footer>
+      &#169;2015-2026, Analog Devices, Inc.
+      
+      |
+      Made with <a href="https://www.sphinx-doc.org/">Sphinx</a>
+      &amp; <a href="https://github.com/analogdevicesinc/doctools">Doctools</a>
+      
+    </footer>
+  </body>
+</html>
