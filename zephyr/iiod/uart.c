@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025 Analog Devices, Inc.
+ * Copyright (c) 2025-2026 Analog Devices, Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -10,7 +10,7 @@
 #include <zephyr/sys/ring_buffer.h>
 #include <tinyiiod/tinyiiod.h>
 
-LOG_MODULE_REGISTER(iiod_uart, CONFIG_LIBIIO_LOG_LEVEL);
+LOG_MODULE_REGISTER(libiio_iiod_uart, CONFIG_LIBIIO_IIOD_LOG_LEVEL);
 
 static const struct device *const uart_dev = DEVICE_DT_GET(DT_CHOSEN(iio_iiod_uart));
 

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025 Analog Devices, Inc.
+ * Copyright (c) 2025-2026 Analog Devices, Inc.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -19,7 +19,7 @@
 #include <zephyr/net/conn_mgr_monitor.h>
 #endif
 
-LOG_MODULE_REGISTER(iiod_network, CONFIG_LIBIIO_LOG_LEVEL);
+LOG_MODULE_REGISTER(libiio_iiod_network, CONFIG_LIBIIO_IIOD_LOG_LEVEL);
 
 #define MAX_CONNECTIONS	5
 

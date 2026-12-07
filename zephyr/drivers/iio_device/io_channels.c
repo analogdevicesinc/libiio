@@ -12,7 +12,7 @@
 #include <iio/iio-backend.h>
 #include <iio_device.h>
 
-LOG_MODULE_REGISTER(iio_device_io_channels, CONFIG_LIBIIO_LOG_LEVEL);
+LOG_MODULE_REGISTER(libiio_iio_device_io_channels, CONFIG_LIBIIO_IIO_DEVICE_LOG_LEVEL);
 
 #define IIO_DEVICE_INT_REF_VOL_LEN 6 /* max voltage is 65535 which is 5 digits + null terminator */
 #define IIO_DEVICE_SCALE_LEN 13 /* max scale is 65535.000000 + null terminator */
