@@ -1,3 +1,7 @@
+# Copyright (c) 2021-2026 Analog Devices, Inc.
+#
+# SPDX-License-Identifier: MIT
+
 # https://docs.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_preference_variables?view=powershell-7.2#erroractionpreference
 $ErrorActionPreference = "Stop"
 $ErrorView = "NormalView"
@@ -28,5 +32,6 @@ $issFile = "$env:BUILD_ARTIFACTSTAGINGDIRECTORY\Windows-VS-2022-x64\libiio.iss"
 
 iscc $issFile
 
-Get-ChildItem $env:BUILD_ARTIFACTSTAGINGDIRECTORY -Force -Recurse | Remove-Item -Force -Recurse
+# shortcut: leftover locked files are ignored, only the setup exe is copied below
+Get-ChildItem $env:BUILD_ARTIFACTSTAGINGDIRECTORY -Force -Recurse | Remove-Item -Force -Recurse -ErrorAction SilentlyContinue
 cp C:\libiio-setup.exe $env:BUILD_ARTIFACTSTAGINGDIRECTORY
