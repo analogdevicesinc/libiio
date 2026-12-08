@@ -11,30 +11,31 @@ from twister_harness import DeviceAdapter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'common' / 'pytest'))
 
-from iiod_fixtures import wait_for_network  # noqa: E402
-
-# Must match CONFIG_LIBIIO_IIOD_NETWORK_PORT in prj.conf.
-IIOD_PORT = 30441
-IIOD_URI = f'ip:127.0.0.1:{IIOD_PORT}'
+from iiod_fixtures import iiod_port, wait_for_network  # noqa: E402
 
 # Must match CONFIG_LIBIIO_IIOD_NETWORK_CLIENT_MAX in prj.conf.
 CLIENT_MAX = 4
 
 
 @pytest.fixture(scope='session')
+def iiod_uri(dut: DeviceAdapter) -> str:
+    return f'ip:127.0.0.1:{iiod_port(dut)}'
+
+
+@pytest.fixture(scope='session')
 def iiod_ready(dut: DeviceAdapter):
-    wait_for_network(IIOD_PORT)
+    wait_for_network(iiod_port(dut))
     yield
     dut.base_timeout = 2.0
 
 
 @pytest.fixture
-def contexts(iiod_ready):
+def contexts(iiod_ready, iiod_uri):
     """Open CLIENT_MAX simultaneous contexts and close them afterwards."""
     opened = []
     try:
         for _ in range(CLIENT_MAX):
-            opened.append(iio.Context(IIOD_URI))
+            opened.append(iio.Context(iiod_uri))
         yield opened
     finally:
         for ctx in opened:

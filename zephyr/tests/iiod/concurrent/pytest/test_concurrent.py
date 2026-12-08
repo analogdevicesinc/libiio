@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 import iio
 import pytest
 
-from conftest import CLIENT_MAX, IIOD_URI
+from conftest import CLIENT_MAX
 
 READS_PER_CLIENT = 50
 
@@ -70,14 +70,14 @@ def test_concurrent_clients_same_topology(contexts):
         assert topo == topologies[0], f'client {i} saw a different topology'
 
 
-def test_client_limit_refused_cleanly(contexts):
+def test_client_limit_refused_cleanly(contexts, iiod_uri):
     """One connection past the limit fails without wedging the server.
 
     The server accepts, finds no free slot and closes, so libiio reports an
     OSError (in practice EPIPE) rather than hanging.
     """
     with pytest.raises(OSError):
-        iio.Context(IIOD_URI)
+        iio.Context(iiod_uri)
 
     # The already-open clients must still work.
     for i, ctx in enumerate(contexts):

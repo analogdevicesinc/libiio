@@ -8,6 +8,8 @@ tests:
       - iiod
     extra_args:
       - SNIPPET=iiod-network
+    extra_configs:
+      - CONFIG_LIBIIO_IIOD_NETWORK_PORT=30441
     # Needs the host network stack to open several sockets to the DUT.
     platform_allow:
       - native_sim
