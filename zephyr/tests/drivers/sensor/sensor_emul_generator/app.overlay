@@ -1,0 +1,64 @@
+/*
+ * Copyright (c) 2026 Analog Devices, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include <dt-bindings/iio/sensor-channels.h>
+
+/ {
+	accel-generator {
+		compatible = "iio,sensor-emul-generator";
+		sensors = <&ramp_sensor>, <&extra_sensor>;
+		sensor-channels = <
+			IIO_SENSOR_CHAN_ACCEL_X
+			IIO_SENSOR_CHAN_ACCEL_Y
+			IIO_SENSOR_CHAN_ACCEL_Z
+		>;
+	};
+
+	/* Four channels, out of enum order, so the axis follows the list */
+	env-generator {
+		compatible = "iio,sensor-emul-generator";
+		sensors = <&env_sensor>;
+		sensor-channels = <
+			IIO_SENSOR_CHAN_HUMIDITY
+			IIO_SENSOR_CHAN_AMBIENT_TEMP
+			IIO_SENSOR_CHAN_PRESS
+			IIO_SENSOR_CHAN_DIE_TEMP
+		>;
+	};
+
+	/* 1 kHz, so the ramp wraps in a fraction of a second */
+	ramp_sensor: ramp-sensor {
+		compatible = "zephyr,generic-emul-sensor";
+		status = "okay";
+		sampling-frequency = <1000>;
+		fifo-watermark = <4>;
+		fifo-depth = <4>;
+	};
+
+	extra_sensor: extra-sensor {
+		compatible = "zephyr,generic-emul-sensor";
+		status = "okay";
+		sampling-frequency = <1000>;
+		fifo-watermark = <4>;
+		fifo-depth = <4>;
+	};
+
+	env_sensor: env-sensor {
+		compatible = "zephyr,generic-emul-sensor";
+		status = "okay";
+		sampling-frequency = <1000>;
+		fifo-watermark = <4>;
+		fifo-depth = <4>;
+	};
+
+	plain_sensor: plain-sensor {
+		compatible = "zephyr,generic-emul-sensor";
+		status = "okay";
+		sampling-frequency = <1000>;
+		fifo-watermark = <4>;
+		fifo-depth = <4>;
+	};
+};
