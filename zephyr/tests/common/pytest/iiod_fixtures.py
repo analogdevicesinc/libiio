@@ -13,9 +13,7 @@ import time
 import iio
 import pytest
 from twister_harness import DeviceAdapter
-
-# Default CONFIG_LIBIIO_IIOD_NETWORK_PORT.
-IIOD_PORT = 30431
+from twister_harness.helpers.config_reader import ConfigReader
 
 XYZ = ('accel_x', 'accel_y', 'accel_z')
 
@@ -49,6 +47,12 @@ def iiod_context(dut: DeviceAdapter, request):
         yield from _network_context(dut)
 
 
+def iiod_port(dut: DeviceAdapter) -> int:
+    """The CONFIG_LIBIIO_IIOD_NETWORK_PORT the DUT was built with."""
+    config = ConfigReader(dut.device_config.app_build_dir / 'zephyr' / '.config')
+    return config.read_int('CONFIG_LIBIIO_IIOD_NETWORK_PORT')
+
+
 def wait_for_network(port, timeout_s=30.0):
     """Wait for the IIOD server to accept connections on port."""
     deadline = time.monotonic() + timeout_s
@@ -62,8 +66,9 @@ def wait_for_network(port, timeout_s=30.0):
 
 
 def _network_context(dut: DeviceAdapter):
-    wait_for_network(IIOD_PORT)
-    ctx = iio.Context(f'ip:127.0.0.1:{IIOD_PORT}')
+    port = iiod_port(dut)
+    wait_for_network(port)
+    ctx = iio.Context(f'ip:127.0.0.1:{port}')
     yield ctx
     del ctx  # close TCP connection before DUT teardown
     dut.base_timeout = 2.0
