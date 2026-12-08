@@ -1,0 +1,27 @@
+# Copyright (c) 2026 Analog Devices, Inc.
+# SPDX-License-Identifier: MIT
+
+description: |
+  Zephyr sensor emulator generator
+
+  Streams the ramp in sensor_emul_generator.h on the sensor-channels of each
+  listed generic sensor emulator. Other channels set on them stream their set
+  values. generic_emul_reset() clears the channels and drops them from the
+  stream.
+
+compatible: "iio,sensor-emul-generator"
+
+include: base.yaml
+
+properties:
+  sensors:
+    type: phandles
+    required: true
+    description: Streaming zephyr,generic-emul-sensor nodes
+
+  sensor-channels:
+    type: array
+    required: true
+    description: |
+      Up to four IIO_SENSOR_CHAN_* single channels, from
+      dt-bindings/iio/sensor-channels.h. Each ramps on the axis of its index.
