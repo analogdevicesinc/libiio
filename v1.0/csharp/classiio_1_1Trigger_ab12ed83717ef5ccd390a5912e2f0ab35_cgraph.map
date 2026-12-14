@@ -1,4 +1,0 @@
-<map id="iio.Trigger.set_rate" name="iio.Trigger.set_rate">
-<area shape="rect" id="node1" title="Configure a new frequency for this trigger." alt="" coords="5,5,135,32"/>
-<area shape="rect" id="node2" href="$classiio_1_1Attr.html#ad9b51cb6849b90aefe4a2d06816fa2ef" title="Set this attribute to the value contained in the string argument." alt="" coords="183,5,275,32"/>
-</map>
