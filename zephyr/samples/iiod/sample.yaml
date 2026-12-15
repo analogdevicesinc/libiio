@@ -208,6 +208,7 @@ tests:
     extra_configs:
       - CONFIG_ADC=y
       - CONFIG_DAC=y
+      - CONFIG_GPIO=y
       - CONFIG_SENSOR=y
       - CONFIG_TEST_RANDOM_GENERATOR=y
       - CONFIG_LOG=y
