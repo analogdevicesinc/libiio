@@ -8,11 +8,11 @@
 
     <title>Zephyr Port &#8212; libiio v1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8e8a900e" />
-    <link rel="stylesheet" type="text/css" href="../_static/app.min.css?v=ee5f9556" />
+    <link rel="stylesheet" type="text/css" href="../_static/app.min.css?v=081d7bdb" />
     <link rel="stylesheet" type="text/css" href="../_static/tabs.css?v=4c969af8" />
     <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=995ca2c5" />
     <script src="../_static/tabs.js?v=3ee01567"></script>
-    <script async="async" src="../_static/app.umd.js?v=caf7608a"></script>
+    <script async="async" src="../_static/app.umd.js?v=6d6e615b"></script>
     <link rel="index" title="Index" href="../genindex/" />
     <link rel="search" title="Search" href="../search/" />
     <link rel="next" title="Encrypting Connections to iiod with stunnel" href="../tls_userguide/" />
@@ -273,7 +273,7 @@ the Zephyr port integrates with Zephyr’s device model, devicetree, Kconfig,
 and threading, so IIO devices are declared the same way any other Zephyr
 driver instance is.</p>
 <p>The module lives under
-<a class="icon link reference external" href="https://github.com/analogdevicesinc/libiio/tree/main/zephyr" target="_blank"><code class="docutils literal notranslate"><span class="pre">zephyr/</span></code></a> in
+<a class="icon git reference external" href="https://github.com/analogdevicesinc/libiio/tree/main/zephyr" target="_blank"><code class="docutils literal notranslate"><span class="pre">zephyr/</span></code></a> in
 the libiio repository.</p>
 <section id="how-it-works">
 <h2>How it works<a class="headerlink" href="#how-it-works" title="Link to this heading"></a></h2>
@@ -305,7 +305,7 @@ driver in the build that uses the macro shows up automatically.</p>
 under an <code class="docutils literal notranslate"><span class="pre">iio-context</span></code> node, with <code class="docutils literal notranslate"><span class="pre">compatible</span></code> set to whichever IIO
 device driver should bind to it (<code class="docutils literal notranslate"><span class="pre">iio,sensor</span></code> or <code class="docutils literal notranslate"><span class="pre">iio,io-channels</span></code>,
 described below). Every IIO device node shares the base properties from
-<a class="icon link reference external" href="https://github.com/analogdevicesinc/libiio/blob/main/zephyr/dts/bindings/iio/iio,iio-device.yaml" target="_blank"><code class="docutils literal notranslate"><span class="pre">iio,iio-device.yaml</span></code></a>:
+<a class="icon git reference external" href="https://github.com/analogdevicesinc/libiio/blob/main/zephyr/dts/bindings/iio/iio,iio-device.yaml" target="_blank"><code class="docutils literal notranslate"><span class="pre">iio,iio-device.yaml</span></code></a>:
 an optional <code class="docutils literal notranslate"><span class="pre">io-name</span></code> string, which becomes the device’s name in IIOD
 (falling back to the devicetree node name if unset). For example, the
 sample’s emulated sensor is declared as:</p>
@@ -439,7 +439,7 @@ difference is only which UART node is set as the devicetree
 <p>The Zephyr backend (<code class="docutils literal notranslate"><span class="pre">zephyr_ops</span></code> in <code class="docutils literal notranslate"><span class="pre">zephyr/backend.c</span></code>) only implements
 <code class="docutils literal notranslate"><span class="pre">create</span></code>, <code class="docutils literal notranslate"><span class="pre">read_attr</span></code>, <code class="docutils literal notranslate"><span class="pre">write_attr</span></code>, and <code class="docutils literal notranslate"><span class="pre">get_trigger</span></code> — and <code class="docutils literal notranslate"><span class="pre">get_trigger</span></code>
 always returns <code class="docutils literal notranslate"><span class="pre">NULL</span></code>. Everything else in
-<a class="icon link reference external" href="https://github.com/analogdevicesinc/libiio/blob/main/include/iio/iio-backend.h" target="_blank"><code class="docutils literal notranslate"><span class="pre">include/iio/iio-backend.h</span></code></a>
+<a class="icon git reference external" href="https://github.com/analogdevicesinc/libiio/blob/main/include/iio/iio-backend.h" target="_blank"><code class="docutils literal notranslate"><span class="pre">include/iio/iio-backend.h</span></code></a>
 is left unset. Concretely, as of this writing:</p>
 <ul class="simple">
 <li><p><strong>Triggers are not implemented.</strong> There is no <code class="docutils literal notranslate"><span class="pre">set_trigger</span></code> op, no
@@ -484,7 +484,7 @@ is needed.</p>
 <section id="building-the-sample">
 <h3>Building the sample<a class="headerlink" href="#building-the-sample" title="Link to this heading"></a></h3>
 <p>The
-<a class="icon link reference external" href="https://github.com/analogdevicesinc/libiio/tree/main/zephyr/samples/iiod" target="_blank"><code class="docutils literal notranslate"><span class="pre">zephyr/samples/iiod</span></code></a>
+<a class="icon git reference external" href="https://github.com/analogdevicesinc/libiio/tree/main/zephyr/samples/iiod" target="_blank"><code class="docutils literal notranslate"><span class="pre">zephyr/samples/iiod</span></code></a>
 sample builds an <code class="docutils literal notranslate"><span class="pre">iiod</span></code> server exposing whichever devices are enabled in
 Kconfig. For example, to build and run it on <code class="docutils literal notranslate"><span class="pre">native_sim</span></code> with emulated
 ADC and sensor devices over the network transport:</p>
@@ -511,7 +511,7 @@ make<span class="w"> </span>-j<span class="k">$(</span>nproc<span class="k">)</s
 <p>For build instructions covering real hardware (boards, shields, USB, and
 UART/CDC-ACM), plus Scopy and pyadi-iio usage and captured sample output,
 see the sample’s own guide:
-<a class="icon link reference external" href="https://github.com/analogdevicesinc/libiio/blob/main/zephyr/samples/iiod/README.rst" target="_blank"><code class="docutils literal notranslate"><span class="pre">zephyr/samples/iiod/README.rst</span></code></a>.
+<a class="icon git reference external" href="https://github.com/analogdevicesinc/libiio/blob/main/zephyr/samples/iiod/README.rst" target="_blank"><code class="docutils literal notranslate"><span class="pre">zephyr/samples/iiod/README.rst</span></code></a>.
 This page focuses on the module’s architecture and getting a build
 running; it does not duplicate that per-board walkthrough.</p>
 </div>

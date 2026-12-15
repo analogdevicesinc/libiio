@@ -8,11 +8,11 @@
 
     <title>Theory of Operation &#8212; libiio v1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8e8a900e" />
-    <link rel="stylesheet" type="text/css" href="../_static/app.min.css?v=ee5f9556" />
+    <link rel="stylesheet" type="text/css" href="../_static/app.min.css?v=081d7bdb" />
     <link rel="stylesheet" type="text/css" href="../_static/tabs.css?v=4c969af8" />
     <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=995ca2c5" />
     <script src="../_static/tabs.js?v=3ee01567"></script>
-    <script async="async" src="../_static/app.umd.js?v=caf7608a"></script>
+    <script async="async" src="../_static/app.umd.js?v=6d6e615b"></script>
     <link rel="index" title="Index" href="../genindex/" />
     <link rel="search" title="Search" href="../search/" />
     <link rel="next" title="Linux Industrial I/O Subsystem" href="../iio/" />
@@ -358,7 +358,7 @@ applications as a single user, reading one IIO device from different application
 device from anywhere in the network in an application.</p>
 <p>That network backend was also opening questions about other possible improvements: for
 instance, using IIO devices from applications running on different operating systems, like Windows,
-using those devices in environments like <a class="icon link reference external" href="https://wiki.analog.com/resources/tools-software/linux-software/gnuradio" target="_blank">GNU Radio</a>, <a class="icon link reference external" href="https://analogdevicesinc.github.io/TransceiverToolbox/" target="_blank">MATLAB</a> or <a class="icon link reference external" href="https://analogdevicesinc.github.io/TransceiverToolbox/" target="_blank">Simulink</a>, etc.</p>
+using those devices in environments like <a class="icon dokuwiki reference external" href="https://wiki.analog.com/resources/tools-software/linux-software/gnuradio" target="_blank">GNU Radio</a>, <a class="icon link reference external" href="https://analogdevicesinc.github.io/TransceiverToolbox/" target="_blank">MATLAB</a> or <a class="icon link reference external" href="https://analogdevicesinc.github.io/TransceiverToolbox/" target="_blank">Simulink</a>, etc.</p>
 </section>
 </section>
 <section id="license-and-code-management">
@@ -979,11 +979,11 @@ server for a IIOD server to use.</p>
 <section id="bindings">
 <h3>Bindings<a class="headerlink" href="#bindings" title="Link to this heading"></a></h3>
 <p>C is a good language, but not everybody is familiar with it; some people might prefer object-oriented languages, like Java or Python for instance. This is why we created bindings for the library, so that it can be used with different programming languages. The additional languages supported by libiio are now Python and C#.</p>
-<p>&lt;note important&gt;Since v0.19 all bindings require explicit flags to be enabled during builds. Please reference the <a class="icon link reference external" href="https://github.com/analogdevicesinc/libiio/blob/main/README_BUILD.md" target="_blank">build instructions</a> to make sure the desired bindings are built and installed.&lt;/note&gt;</p>
+<p>&lt;note important&gt;Since v0.19 all bindings require explicit flags to be enabled during builds. Please reference the <a class="icon git reference external" href="https://github.com/analogdevicesinc/libiio/blob/main/README_BUILD.md" target="_blank">build instructions</a> to make sure the desired bindings are built and installed.&lt;/note&gt;</p>
 <section id="python-bindings">
 <h4>Python bindings<a class="headerlink" href="#python-bindings" title="Link to this heading"></a></h4>
 <p>The Python bindings were developed very early in the project to facilitate generating XML strings modeling IIO contexts in order to properly test the XML backend. They quickly became outdated as the project moved on, but were later greatly improved and should now be on par with the C# bindings.</p>
-<p>To better understand the available calls consult the <a class="icon link reference external" href="https://github.com/analogdevicesinc/libiio/blob/main/bindings/python/iio/__init__.py" target="_blank">bindings source</a> and some available <a class="icon link reference external" href="https://github.com/analogdevicesinc/plutosdr_scripts" target="_blank">examples</a>.</p>
+<p>To better understand the available calls consult the <a class="icon git reference external" href="https://github.com/analogdevicesinc/libiio/blob/main/bindings/python/iio/__init__.py" target="_blank">bindings source</a> and some available <a class="icon git reference external" href="https://github.com/analogdevicesinc/plutosdr_scripts" target="_blank">examples</a>.</p>
 <section id="installation">
 <h5>Installation<a class="headerlink" href="#installation" title="Link to this heading"></a></h5>
 <p>Since v0.21 the python bindings have been available through pypi, and therefore can be installed with pip:</p>
@@ -994,7 +994,7 @@ server for a IIOD server to use.</p>
 </section>
 <section id="pyadi-iio">
 <h5>PyADI-IIO<a class="headerlink" href="#pyadi-iio" title="Link to this heading"></a></h5>
-<p>An additional module was created which leverages the libiio python bindings call <a class="icon link reference external" href="https://analogdevicesinc.github.io/pyadi-iio/" target="_blank">pyadi-iio</a>. pyadi-iio is recommended if a device specific class exists for your <a class="icon link reference external" href="https://github.com/analogdevicesinc/pyadi-iio/blob/master/supported_parts.md" target="_blank">current hardware</a>. However, since pyadi-iio uses libiio all the libiio python APIs are available in that module if needed.</p>
+<p>An additional module was created which leverages the libiio python bindings call <a class="icon link reference external" href="https://analogdevicesinc.github.io/pyadi-iio/" target="_blank">pyadi-iio</a>. pyadi-iio is recommended if a device specific class exists for your <a class="icon git reference external" href="https://github.com/analogdevicesinc/pyadi-iio/blob/master/supported_parts.md" target="_blank">current hardware</a>. However, since pyadi-iio uses libiio all the libiio python APIs are available in that module if needed.</p>
 </section>
 </section>
 <section id="c-bindings">
