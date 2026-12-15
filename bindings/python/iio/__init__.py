@@ -925,7 +925,8 @@ class ChannelsMask(_IIO_Object):
         super(ChannelsMask, self).__init__(self._mask, dev)
 
     def __del__(self):
-        _channels_mask_destroy(self._mask)
+        if getattr(self, "_mask", None) is not None:
+            _channels_mask_destroy(self._mask)
 
     def _set_channels(self, channels):
         for chn in self._dev.channels:
@@ -1375,7 +1376,8 @@ class Stream(_IIO_Object):
         self._buffer_stream = None
 
     def __del__(self):
-        _stream_destroy(self._stream)
+        if self._stream is not None:
+            _stream_destroy(self._stream)
 
     def cancel(self):
         _stream_cancel(self._stream)
