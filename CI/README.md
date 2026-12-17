@@ -144,6 +144,19 @@ directory names). The `--version` flag is set to `libiio-main~latest`,
 `libiio-v0~latest`, or `libiio-<tag>`. Filter libiio packages with
 `version:libiio` in the Cloudsmith search bar.
 
+### Cloudsmith apt packages
+
+On tag pushes (`v*`), the same upload loop pushes each `.deb` with
+`cloudsmith push deb` instead of `push raw`, to the `<ID>/<VERSION_CODENAME>`
+(e.g. `ubuntu/jammy`) that its build container wrote from `/etc/os-release` to
+`cloudsmith-deb-target`. On main and v0 the debs stay raw, because they share
+the release's `<version>-1+<distro>`. To install:
+
+```bash
+curl -sLf 'https://dl.cloudsmith.io/public/adi/external/cfg/setup/bash.deb.sh' | sudo bash
+sudo apt-get install libiio
+```
+
 ### GitHub Release
 
 Runs on tag pushes (`v*`) only. Creates a **draft** GitHub release with all
