@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT
 
 # Requires the libiio Python bindings on the host; uart also requires socat.
+# uart does not stream: its socat relay takes one connection, and a buffer
+# needs a second.
 
 common:
   tags:
@@ -11,6 +13,7 @@ common:
 
 tests:
   libiio.iiod.transport.network:
+    tags: streaming
     extra_args:
       - SNIPPET=iiod-network
     platform_allow:
@@ -21,6 +24,7 @@ tests:
     harness_config:
       pytest_root:
         - pytest/test_iiod.py
+        - pytest/test_buffer.py
       pytest_dut_scope: session
       pytest_args:
         - --iiod-transport=network
@@ -57,7 +61,9 @@ tests:
 
   # Requires usbip, vhci-hcd, a udev rule for VID 0456 and passwordless sudo.
   libiio.iiod.transport.usb:
-    tags: usb-hostreq
+    tags:
+      - streaming
+      - usb-hostreq
     platform_allow:
       - native_sim
     extra_args:
@@ -66,21 +72,28 @@ tests:
     harness_config:
       pytest_root:
         - pytest/test_iiod.py
+        - pytest/test_buffer.py
+        - pytest/test_usb_pipes.py
       pytest_dut_scope: session
       pytest_args:
         - --iiod-transport=usb
 
   # The board's USB device port must be cabled to the host.
   libiio.iiod.transport.usb.hw:
+    tags: streaming
     extra_args:
       - SNIPPET=iiod-usb
     platform_allow:
+      - apard32690/max32690/m4
+    integration_platforms:
       - apard32690/max32690/m4
     timeout: 60
     harness_config:
       fixture: iio_usb
       pytest_root:
         - pytest/test_iiod.py
+        - pytest/test_buffer.py
+        - pytest/test_usb_pipes.py
       pytest_dut_scope: session
       pytest_args:
         - --iiod-transport=usb

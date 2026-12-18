@@ -8,16 +8,19 @@ import glob
 import os
 import re
 import socket
+import struct
 import subprocess
 import time
 import iio
 import pytest
 from twister_harness import DeviceAdapter
-
-# Default CONFIG_LIBIIO_IIOD_NETWORK_PORT.
-IIOD_PORT = 30431
+from twister_harness.helpers.config_reader import ConfigReader
 
 XYZ = ('accel_x', 'accel_y', 'accel_z')
+
+# SENSOR_EMUL_RAMP() in zephyr/include/sensor_emul_generator.h, in milli-units
+RAMP_MODULO = 256
+RAMP_STEP = 125
 
 
 def channels_mask(dev, names=XYZ):
@@ -25,6 +28,26 @@ def channels_mask(dev, names=XYZ):
     mask = iio.ChannelsMask(dev)
     mask.channels = [dev.find_channel(n) for n in names]
     return mask
+
+
+def read_blocks(dev, mask, samples, count=1, nb_blocks=1):
+    """Stream `count` blocks of `samples` from `dev`; returns their bytes."""
+    stream = iio.Stream(dev.buffers[0], mask, samples, nb_blocks)
+    try:
+        return b''.join(next(stream).read() for _ in range(count))
+    finally:
+        del stream
+
+
+def assert_ramp(raw, axes=(0, 1, 2)):
+    """Check `raw` continues the stream ramp on each of `axes`; returns the samples."""
+    samples = list(struct.iter_unpack(f'<{len(axes)}i', raw))
+    first = samples[0][0] // RAMP_STEP % RAMP_MODULO
+    for n, sample in enumerate(samples):
+        index = (first + n) % RAMP_MODULO
+        expected = tuple((axis * RAMP_MODULO + index) * RAMP_STEP for axis in axes)
+        assert sample == expected, f'sample {n}: {sample} != {expected}'
+    return samples
 
 
 def pytest_addoption(parser):
@@ -49,6 +72,12 @@ def iiod_context(dut: DeviceAdapter, request):
         yield from _network_context(dut)
 
 
+def iiod_port(dut: DeviceAdapter) -> int:
+    """The CONFIG_LIBIIO_IIOD_NETWORK_PORT the DUT was built with."""
+    config = ConfigReader(dut.device_config.app_build_dir / 'zephyr' / '.config')
+    return config.read_int('CONFIG_LIBIIO_IIOD_NETWORK_PORT')
+
+
 def wait_for_network(port, timeout_s=30.0):
     """Wait for the IIOD server to accept connections on port."""
     deadline = time.monotonic() + timeout_s
@@ -62,8 +91,9 @@ def wait_for_network(port, timeout_s=30.0):
 
 
 def _network_context(dut: DeviceAdapter):
-    wait_for_network(IIOD_PORT)
-    ctx = iio.Context(f'ip:127.0.0.1:{IIOD_PORT}')
+    port = iiod_port(dut)
+    wait_for_network(port)
+    ctx = iio.Context(f'ip:127.0.0.1:{port}')
     yield ctx
     del ctx  # close TCP connection before DUT teardown
     dut.base_timeout = 2.0

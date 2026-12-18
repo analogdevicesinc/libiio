@@ -6,5 +6,6 @@ menu "Drivers"
 rsource "adc/Kconfig"
 rsource "gpio/Kconfig"
 rsource "iio_device/Kconfig"
+rsource "sensor/Kconfig"
 
 endmenu
