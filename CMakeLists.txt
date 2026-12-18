@@ -134,6 +134,12 @@ if (BUILD_SHARED_LIBS AND NOT WIN32)
     endif ()
 endif ()
 
+if (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
+    option(OSX_FRAMEWORK "Create a OSX_FRAMEWORK" ON)
+else ()
+    set(OSX_FRAMEWORK OFF)
+endif ()
+
 if (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|MSVC")
     iio_option(LIBIIO_COMPAT "Add compatibility layer for libiio 0.x" ON
                "POSIX")
@@ -146,8 +152,13 @@ if (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|MSVC")
             target_sources(iio-compat PRIVATE dynamic-unix.c)
             target_link_libraries(iio-compat PRIVATE dl)
             if (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
-                set(LIBIIO1_NAME
-                    "iio.framework/Versions/${PROJECT_VERSION}/iio")
+                if (OSX_FRAMEWORK)
+                    set(LIBIIO1_NAME
+                        "iio.framework/Versions/${PROJECT_VERSION}/iio")
+                else ()
+                    set(LIBIIO1_NAME
+                        "@loader_path/libiio.${PROJECT_VERSION_MAJOR}.dylib")
+                endif ()
             else ()
                 set(LIBIIO1_NAME "libiio.so.${PROJECT_VERSION_MAJOR}")
             endif ()
@@ -173,12 +184,6 @@ if (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|MSVC")
             enable_coverage(iio-compat)
         endif ()
     endif ()
-endif ()
-
-if (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
-    option(OSX_FRAMEWORK "Create a OSX_FRAMEWORK" ON)
-else ()
-    set(OSX_FRAMEWORK OFF)
 endif ()
 
 set(IIO_PUBLIC_HEADERS
