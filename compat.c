@@ -2374,10 +2374,18 @@ err_set_errno:
 	errno = -err;
 }
 
+#if defined(__GNUC__)
+static void __attribute__((destructor)) compat_lib_exit(void)
+#else
 static void compat_lib_exit(void)
+#endif
 {
+	if (!compat_lib_ptr)
+		return;
+
 	iio_dlclose(compat_lib_ptr->lib);
 	free(compat_lib_ptr);
+	compat_lib_ptr = NULL;
 }
 
 #if defined(_MSC_BUILD)
@@ -2401,12 +2409,12 @@ _CONSTRUCTOR(initialize)
 {
 	compat_lib_init();
 
+#if defined(_MSC_BUILD)
 	/*
-	 * When the library loads, register our destructor.
-	 * Do it here and not in the context creation function,
-	 * as it could otherwise end up registering the destructor
-	 * many times.
+	 * GCC/Clang run compat_lib_exit via the destructor attribute when
+	 * the library is unloaded. Keep the atexit registration on MSVC.
 	 */
 	atexit(compat_lib_exit);
+#endif
 }
 #undef _CONSTRUCTOR
