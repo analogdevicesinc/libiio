@@ -243,6 +243,9 @@ static void iiod_copy_to_bufs(
 	const char *ptr = src;
 	size_t i;
 
+	if (nb > NB_BUFS_MAX)
+		nb = NB_BUFS_MAX;
+
 	for (i = 0; i < nb && len; i++) {
 		size_t avail;
 
