@@ -213,10 +213,8 @@ static ssize_t iiod_run_command(struct iiod_responder *priv, struct iiod_command
 
 static void iiod_responder_signal_io(struct iiod_io *io, int32_t code)
 {
-	io->r_io.cmd.code = code;
-
-	/* Wake up the reader */
 	iio_mutex_lock(io->lock);
+	io->r_io.cmd.code = code;
 	io->r_done = true;
 	iio_cond_signal(io->cond);
 	iio_mutex_unlock(io->lock);
@@ -488,6 +486,7 @@ static int iiod_io_cond_wait(const struct iiod_io *io)
 int32_t iiod_io_wait_for_response(struct iiod_io *io)
 {
 	struct iiod_responder *priv = io->responder;
+	int32_t code;
 	int ret = 0;
 
 	iio_mutex_lock(io->lock);
@@ -495,19 +494,29 @@ int32_t iiod_io_wait_for_response(struct iiod_io *io)
 	while (!io->r_done) {
 		ret = iiod_io_cond_wait(io);
 		if (ret) {
+			/* Drop io->lock before taking priv->lock: the reader
+			 * thread calls iiod_responder_signal_io() with priv->lock
+			 * held, and that function takes io->lock. */
+			iio_mutex_unlock(io->lock);
+
 			iio_mutex_lock(priv->lock);
 			__iiod_io_cancel_unlocked(io);
 			iio_mutex_unlock(priv->lock);
 
-			io->r_io.cmd.code = ret;
-			io->r_done = true;
+			iio_mutex_lock(io->lock);
+
+			if (!io->r_done) {
+				io->r_io.cmd.code = ret;
+				io->r_done = true;
+			}
 			break;
 		}
 	}
 
+	code = io->r_io.cmd.code;
 	iio_mutex_unlock(io->lock);
 
-	return io->r_io.cmd.code;
+	return code;
 }
 
 void iiod_io_cancel_response(struct iiod_io *io)
