@@ -1741,7 +1741,9 @@ struct iio_block_pdata *iiod_client_create_block(
 	if (!block->data)
 		goto err_free_mutex;
 
+	iio_mutex_lock(client->lock);
 	block->idx = pdata->next_block_idx++;
+	iio_mutex_unlock(client->lock);
 
 	block->io = iiod_responder_create_io(client->responder, block->idx + 1);
 	ret = iio_err(block->io);
