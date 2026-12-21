@@ -1,3 +1,7 @@
+# Copyright (c) 2021-2026 Analog Devices, Inc.
+#
+# SPDX-License-Identifier: MIT
+
 # https://docs.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_preference_variables?view=powershell-7.2#erroractionpreference
 $ErrorActionPreference = "Stop"
 $ErrorView = "NormalView"

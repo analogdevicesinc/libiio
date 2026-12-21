@@ -1,3 +1,7 @@
+# Copyright (c) 2026 Analog Devices, Inc.
+#
+# SPDX-License-Identifier: MIT
+
 name: Build and Deploy
 
 on:
@@ -103,7 +107,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
       - uses: analogdevicesinc/shared-actions/pypi-build@main
@@ -121,7 +125,7 @@ jobs:
       !cancelled() &&
       !contains(needs.*.result, 'failure') &&
       (needs.config.outputs.is-v0 == 'true' || needs.config.outputs.is-release == 'true')
-    needs: [config, linux, windows, macos, arm, build-pypi]
+    needs: [config, linux,  windows, macos, arm, build-pypi]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container:
@@ -136,7 +140,7 @@ jobs:
             libxml2-dev libusb-1.0-0-dev libavahi-client-dev libaio-dev \
             bison flex
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
 
@@ -148,7 +152,7 @@ jobs:
           mkdir artifacts
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: build/artifacts/
 
@@ -159,7 +163,7 @@ jobs:
           BUILD_ARTIFACTSTAGINGDIRECTORY: ${{ github.workspace }}/build/artifacts
 
       - name: Upload manifest
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Artifact manifest
           path: build/artifact_manifest.txt
@@ -174,12 +178,23 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Download all artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: ${{ github.workspace }}/artifacts
 
+      - name: Get Cloudsmith deb helper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: analogdevicesinc/wiki-scripts
+          ref: 50aa9bfcbfa410852bec9ddd655e7fd550c8d69e
+          path: wiki-scripts
+          sparse-checkout: utils/cloudsmith_utils
+
       - name: Install Cloudsmith CLI
-        run: pip install cloudsmith-cli
+        run: |
+          python3 -m venv "${{ runner.temp }}/venv"
+          "${{ runner.temp }}/venv/bin/pip" install cloudsmith-cli
+          echo "${{ runner.temp }}/venv/bin" >> "${GITHUB_PATH}"
 
       - name: Upload to Cloudsmith
         env:
@@ -188,9 +203,25 @@ jobs:
           set -e
           VERSION="${{ needs.config.outputs.cloudsmith-version }}"
           ARTIFACTS="${{ github.workspace }}/artifacts"
+          DEB_TAGS="git_sha-${{ github.sha }},build_date-$(date -u +%Y-%m-%d)"
+          deb_helper() {
+            "${{ runner.temp }}/venv/bin/python3" "${{ github.workspace }}/wiki-scripts/utils/cloudsmith_utils/cloudsmith_deb_helper.py" \
+              --repo debian-packages --package_tags "${DEB_TAGS}" "$@"
+          }
           for dir in "${ARTIFACTS}"/*/; do
             tag=$(basename "${dir}")
             [[ "${tag}" == "Artifact manifest" ]] && continue
+            # deb-generator-action output
+            if [[ -f "${dir}cloudsmith-deb-target" ]]; then
+              IFS=/ read -r distro release < "${dir}cloudsmith-deb-target"
+              for deb in "${dir}"*.deb; do
+                [[ -f "${deb}" && "${deb}" != *-dbgsym_* ]] || continue
+                deb_helper --method deploy_deb --distro "${distro}" --release "${release}" --local_path "${deb}"
+              done
+              deb_helper --method deploy_deb_source --distro "${distro}" --release "${release}" \
+                --dsc_file "${dir}"*.dsc --sources_file "${dir}"*.orig.tar.gz --changes_file "${dir}"*.debian.tar.xz
+              continue
+            fi
             if [[ "${tag}" == Windows-* ]]; then
               cd "${ARTIFACTS}"
               zip -r "${tag}.zip" "${tag}"
@@ -231,12 +262,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: ${{ github.workspace }}/artifacts
 
@@ -264,7 +295,7 @@ jobs:
     timeout-minutes: 10
     environment: pypi
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pylibiio-dist
           path: dist/
