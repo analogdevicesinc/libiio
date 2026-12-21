@@ -55,6 +55,11 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Set up ARMv7 emulation
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm
+
       - name: Build
         run: |
           set -e
