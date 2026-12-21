@@ -44,6 +44,7 @@ jobs:
             artifact-name: Linux-Debian-13
             deb: true
             distro-version: +Debian13
+          # TO DO: the debian14 building is not possible yet for amd64, when the build can be done with debian14 uncomment 
           # - image: debian:forky
           #   artifact-name: Linux-Debian-14
           #   deb: true

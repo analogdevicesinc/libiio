@@ -29,7 +29,7 @@ jobs:
             artifact-name: macOS-27-arm64
     name: ${{ matrix.artifact-name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       ARTIFACTNAME: ${{ matrix.artifact-name }}
     steps:
@@ -42,9 +42,12 @@ jobs:
           python-version: '3.x'
 
       - name: Install dependencies
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_UPGRADE: 1
         run: |
           set -e
-          brew install doxygen libusb libxml2 ncurses cdk libserialport sphinx-doc pkg-config zstd
+          brew install doxygen libusb libxml2 ncurses cdk libserialport pkg-config zstd
           pip3 install sphinx setuptools
 
       - name: Build and test
