@@ -63,6 +63,7 @@ struct iio_register_entry {
 struct iio_device_pdata {
 	struct iio_register_entry *registers;
 	size_t nb_registers;
+	const struct iio_device *trigger;
 };
 
 static xmlNode *getNode(xmlNode *parent, const char *node_name, const char *attr_name,
@@ -1146,11 +1147,33 @@ static bool parse_range(const char *buf, double *min, double *step, double *max)
 	return n == 4 && extra == ']';
 }
 
+static bool parse_double_exact(const char *s, size_t len, double *out)
+{
+	char tmp[64];
+	char *end;
+	double val;
+
+	if (len == 0 || len >= sizeof(tmp))
+		return false;
+
+	memcpy(tmp, s, len);
+	tmp[len] = '\0';
+
+	val = strtod(tmp, &end);
+	if (end != tmp + len || !isfinite(val))
+		return false;
+
+	*out = val;
+	return true;
+}
+
 /* Is <value> one of the space- or newline-separated tokens of <list>? */
 static bool value_in_list(const char *list, const char *value)
 {
 	size_t vlen = strlen(value), n;
 	const char *p = list;
+	double val_num = 0.0;
+	bool val_is_num = parse_double_exact(value, vlen, &val_num);
 
 	for (;;) {
 		p += strspn(p, " \n");
@@ -1160,6 +1183,14 @@ static bool value_in_list(const char *list, const char *value)
 		n = strcspn(p, " \n");
 		if (n == vlen && !memcmp(p, value, n))
 			return true;
+
+		if (val_is_num) {
+			double tok_num;
+
+			if (parse_double_exact(p, n, &tok_num) &&
+					fabs(val_num - tok_num) <= 1e-9 * fmax(1.0, fabs(tok_num)))
+				return true;
+		}
 
 		p += n;
 	}
@@ -1210,9 +1241,10 @@ static int check_available_locked(struct iio_context_pdata *pdata, const struct 
 	if (!buf)
 		return -ENOMEM;
 
-	/* An unreadable list is as good as no list: there is nothing to check against. */
+	/* An unreadable or placeholder "ERROR" list is as good as no list. */
 	if (emu_read_attr_locked(pdata, avail_attr, device_id, avail_name, buf, MAX_ATTR_VALUE) <
-			0) {
+					0 ||
+			!strcmp(buf, "ERROR")) {
 		free(buf);
 		return 0;
 	}
@@ -1642,6 +1674,40 @@ static int emu_dequeue_block(struct iio_block_pdata *pdata, bool nonblock)
 	return 0;
 }
 
+static const struct iio_device *emu_get_trigger(const struct iio_device *dev)
+{
+	struct iio_context_pdata *ctx_pdata = iio_context_get_pdata(dev->ctx);
+	struct iio_device_pdata *dev_pdata = iio_device_get_pdata(dev);
+	const struct iio_device *trigger;
+
+	if (!ctx_pdata || !dev_pdata)
+		return iio_ptr(-ENODEV);
+
+	iio_mutex_lock(ctx_pdata->lock);
+	trigger = dev_pdata->trigger;
+	iio_mutex_unlock(ctx_pdata->lock);
+
+	return trigger ? trigger : iio_ptr(-ENODEV);
+}
+
+static int emu_set_trigger(const struct iio_device *dev, const struct iio_device *trigger)
+{
+	struct iio_context_pdata *ctx_pdata = iio_context_get_pdata(dev->ctx);
+	struct iio_device_pdata *dev_pdata = iio_device_get_pdata(dev);
+
+	if (!ctx_pdata || !dev_pdata)
+		return -ENODEV;
+
+	if (trigger && (!iio_device_is_trigger(trigger) || trigger->ctx != dev->ctx))
+		return -EINVAL;
+
+	iio_mutex_lock(ctx_pdata->lock);
+	dev_pdata->trigger = trigger;
+	iio_mutex_unlock(ctx_pdata->lock);
+
+	return 0;
+}
+
 static int emu_ping(struct iio_context *ctx)
 {
 	return 0;
@@ -1651,6 +1717,8 @@ static const struct iio_backend_ops emu_ops = {
 	.create = emu_create_context,
 	.read_attr = emu_read_attr,
 	.write_attr = emu_write_attr,
+	.get_trigger = emu_get_trigger,
+	.set_trigger = emu_set_trigger,
 	.shutdown = emu_shutdown,
 
 	.open_buffer = emu_open_buffer,
