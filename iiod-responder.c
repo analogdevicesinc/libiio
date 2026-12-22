@@ -53,6 +53,12 @@ struct iiod_io {
 	/* Set to true when the response has been read */
 	bool r_done;
 
+	/* Identifies the current response request; protected by io->lock. */
+	uint32_t r_gen;
+
+	/* Set when the waiter gave up on the response; protected by io->lock. */
+	bool r_abandoned;
+
 	/* Reference counter */
 	unsigned int refcnt;
 
@@ -213,13 +219,85 @@ static ssize_t iiod_run_command(struct iiod_responder *priv, struct iiod_command
 
 static void iiod_responder_signal_io(struct iiod_io *io, int32_t code)
 {
-	io->r_io.cmd.code = code;
-
-	/* Wake up the reader */
 	iio_mutex_lock(io->lock);
+	io->r_io.cmd.code = code;
 	io->r_done = true;
 	iio_cond_signal(io->cond);
 	iio_mutex_unlock(io->lock);
+}
+
+static void iiod_responder_signal_io_gen(struct iiod_io *io, uint32_t gen, int32_t code)
+{
+	iio_mutex_lock(io->lock);
+	if (io->r_gen == gen && !io->r_abandoned) {
+		io->r_io.cmd.code = code;
+		io->r_done = true;
+		iio_cond_signal(io->cond);
+	}
+	iio_mutex_unlock(io->lock);
+}
+
+static void iiod_copy_to_bufs(
+		const struct iiod_buf *bufs, size_t nb, size_t offset, const void *src, size_t len)
+{
+	const char *ptr = src;
+	size_t i;
+
+	if (nb > NB_BUFS_MAX)
+		nb = NB_BUFS_MAX;
+
+	for (i = 0; i < nb && len; i++) {
+		size_t avail;
+
+		if (offset >= bufs[i].size) {
+			offset -= bufs[i].size;
+			continue;
+		}
+
+		avail = bufs[i].size - offset;
+		if (avail > len)
+			avail = len;
+
+		memcpy((char *)bufs[i].ptr + offset, ptr, avail);
+		ptr += avail;
+		len -= avail;
+		offset = 0;
+	}
+}
+
+/* Read the response payload of the shared default I/O in chunks, copying
+ * each chunk into the caller's buffers only while the request is still
+ * current and has not timed out. The responder reader thread can therefore
+ * finish consuming a late payload after the waiter returned, without
+ * writing into buffers it no longer owns. */
+static ssize_t iiod_read_default_io_payload(
+		struct iiod_responder *priv, struct iiod_io *io, uint32_t gen, size_t bytes)
+{
+	uint8_t chunk[1024];
+	size_t done = 0;
+
+	while (done < bytes) {
+		struct iiod_buf buf = {
+			.ptr = chunk,
+			.size = bytes - done < sizeof(chunk) ? bytes - done : sizeof(chunk),
+		};
+		ssize_t ret;
+
+		ret = priv->ops->read(priv->d, &buf, 1);
+		if (ret <= 0)
+			return ret;
+		if ((size_t)ret > buf.size)
+			ret = (ssize_t)buf.size;
+
+		iio_mutex_lock(io->lock);
+		if (io->r_gen == gen && !io->r_abandoned)
+			iiod_copy_to_bufs(io->r_io.buf, io->r_io.nb_buf, done, chunk, (size_t)ret);
+		iio_mutex_unlock(io->lock);
+
+		done += (size_t)ret;
+	}
+
+	return (ssize_t)done;
 }
 
 static void iiod_responder_cancel_responses(struct iiod_responder *priv)
@@ -239,6 +317,8 @@ static int iiod_responder_reader_worker(struct iiod_responder *priv)
 	struct iiod_buf cmd_buf, ok_buf;
 	struct iiod_io *io;
 	ssize_t ret = 0;
+	uint32_t gen;
+	bool has_buf;
 
 	cmd_buf.ptr = &cmd;
 	cmd_buf.size = sizeof(cmd);
@@ -307,12 +387,17 @@ static int iiod_responder_reader_worker(struct iiod_responder *priv)
 
 		/* Discard the entry from the readers list */
 		__iiod_io_cancel_unlocked(io);
+		gen = io->r_gen;
+		has_buf = io->r_io.nb_buf > 0;
 
 		iio_mutex_unlock(priv->lock);
 
-		if (io->r_io.nb_buf && cmd.code > 0) {
-			ret = iiod_rw_all(
-					priv, NULL, io->r_io.buf, io->r_io.nb_buf, cmd.code, true);
+		if (has_buf && cmd.code > 0) {
+			if (io == priv->default_io)
+				ret = iiod_read_default_io_payload(priv, io, gen, (size_t)cmd.code);
+			else
+				ret = iiod_rw_all(priv, NULL, io->r_io.buf, io->r_io.nb_buf,
+						cmd.code, true);
 
 			if (ret > 0 && (size_t)ret < (size_t)cmd.code)
 				iiod_discard_data(priv, cmd.code - ret);
@@ -320,7 +405,7 @@ static int iiod_responder_reader_worker(struct iiod_responder *priv)
 			iio_mutex_lock(priv->lock);
 
 			if (ret <= 0) {
-				iiod_responder_signal_io(io, (int32_t)ret);
+				iiod_responder_signal_io_gen(io, gen, (int32_t)ret);
 				iiod_io_unref_unlocked(io);
 				break;
 			}
@@ -329,7 +414,7 @@ static int iiod_responder_reader_worker(struct iiod_responder *priv)
 		}
 
 		/* Wake up the reader */
-		iiod_responder_signal_io(io, cmd.code);
+		iiod_responder_signal_io_gen(io, gen, cmd.code);
 		iiod_io_unref_unlocked(io);
 	}
 
@@ -488,6 +573,7 @@ static int iiod_io_cond_wait(const struct iiod_io *io)
 int32_t iiod_io_wait_for_response(struct iiod_io *io)
 {
 	struct iiod_responder *priv = io->responder;
+	int32_t code;
 	int ret = 0;
 
 	iio_mutex_lock(io->lock);
@@ -495,24 +581,40 @@ int32_t iiod_io_wait_for_response(struct iiod_io *io)
 	while (!io->r_done) {
 		ret = iiod_io_cond_wait(io);
 		if (ret) {
+			/* Drop io->lock before taking priv->lock: the reader
+			 * thread calls iiod_responder_signal_io() with priv->lock
+			 * held, and that function takes io->lock. */
+			iio_mutex_unlock(io->lock);
+
 			iio_mutex_lock(priv->lock);
 			__iiod_io_cancel_unlocked(io);
 			iio_mutex_unlock(priv->lock);
 
-			io->r_io.cmd.code = ret;
-			io->r_done = true;
+			iio_mutex_lock(io->lock);
+
+			if (!io->r_done) {
+				io->r_io.cmd.code = ret;
+				io->r_done = true;
+				io->r_abandoned = true;
+			}
 			break;
 		}
 	}
 
+	code = io->r_io.cmd.code;
 	iio_mutex_unlock(io->lock);
 
-	return io->r_io.cmd.code;
+	return code;
 }
 
 void iiod_io_cancel_response(struct iiod_io *io)
 {
-	iiod_responder_signal_io(io, -EINTR);
+	iio_mutex_lock(io->lock);
+	io->r_abandoned = true;
+	io->r_io.cmd.code = -EINTR;
+	io->r_done = true;
+	iio_cond_signal(io->cond);
+	iio_mutex_unlock(io->lock);
 }
 
 int iiod_io_send_command_async(struct iiod_io *io, const struct iiod_command *cmd,
@@ -565,12 +667,17 @@ int iiod_io_get_response_async(struct iiod_io *io, const struct iiod_buf *buf, s
 		return priv->thrd_err_code;
 	}
 
+	iio_mutex_lock(io->lock);
 	if (nb)
 		memcpy(io->r_io.buf, buf, sizeof(*buf) * nb);
 	io->r_io.nb_buf = nb;
 	io->r_done = false;
-	io->r_next = NULL;
+	io->r_abandoned = false;
+	io->r_gen++;
 	io->r_io.start_time = read_counter_us();
+	iio_mutex_unlock(io->lock);
+
+	io->r_next = NULL;
 
 	/* Add it to the readers list */
 	if (!priv->readers) {
