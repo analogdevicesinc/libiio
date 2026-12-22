@@ -34,7 +34,7 @@ static const char xml_header[] =
 		"version-minor CDATA #REQUIRED version-patch CDATA #REQUIRED version-git CDATA #REQUIRED description CDATA #IMPLIED>"
 		"<!ATTLIST context-attribute name CDATA #REQUIRED value CDATA #REQUIRED>"
 		"<!ATTLIST device id CDATA #REQUIRED name CDATA #IMPLIED label CDATA #IMPLIED>"
-		"<!ATTLIST channel id CDATA #REQUIRED type (input|output) #REQUIRED name CDATA #IMPLIED label CDATA #IMPLIED>"
+		"<!ATTLIST channel id CDATA #REQUIRED type (input|output) #REQUIRED name CDATA #IMPLIED label CDATA #IMPLIED parent CDATA #IMPLIED parent-type (input|output) #IMPLIED>"
 		"<!ATTLIST buffer index CDATA #REQUIRED direction (in|out) #IMPLIED>"
 		"<!ATTLIST scan-element index CDATA #REQUIRED format CDATA #REQUIRED scale CDATA #IMPLIED>"
 		"<!ATTLIST attribute name CDATA #REQUIRED filename CDATA #IMPLIED value CDATA #IMPLIED>"

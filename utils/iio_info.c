@@ -245,6 +245,7 @@ static void print_buffer(const struct iio_buffer *buf, unsigned int buf_idx, boo
 static void print_channel(const struct iio_channel *chn)
 {
 	const struct iio_data_format *format;
+	const struct iio_channel *parent;
 	const char *type_name, *name, *label;
 	char sign, repeat[12];
 
@@ -263,6 +264,16 @@ static void print_channel(const struct iio_channel *chn)
 
 	if (label)
 		printf(" (label: %s)", label);
+
+	parent = iio_channel_get_parent(chn);
+	if (parent) {
+		if (iio_channel_is_output(parent) != iio_channel_is_output(chn))
+			printf(" (parent: %s %s)",
+					iio_channel_is_output(parent) ? "output" : "input",
+					iio_channel_get_id(parent));
+		else
+			printf(" (parent: %s)", iio_channel_get_id(parent));
+	}
 
 	if (colors) {
 		print_fmt(" (" FMT_CHN, type_name);

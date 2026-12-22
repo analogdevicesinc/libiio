@@ -9,6 +9,7 @@ set(API_TEST_TARGETS
     test_device
     test_events
     test_fwu
+    test_parent
     test_hwmon
     test_channel
     test_attr

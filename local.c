@@ -59,6 +59,9 @@ struct iio_device_pdata {
 
 struct iio_channel_pdata {
 	char *type_attr_path;
+
+	/* sysfs name prefix of the parent channel, until it is resolved */
+	char *parent_prefix;
 };
 
 struct iio_event_stream_pdata {
@@ -106,6 +109,7 @@ static void local_shutdown(struct iio_context *ctx)
 			if (chn->pdata) {
 				struct iio_channel_pdata *pdata = chn->pdata;
 				free(pdata->type_attr_path);
+				free(pdata->parent_prefix);
 				free(pdata);
 			}
 		}
@@ -826,12 +830,15 @@ static char *get_channel_id(const struct iio_device *dev, const char *attr)
 	if (!WITH_HWMON || !iio_device_is_hwmon(dev)) {
 		attr = ptr + 1;
 		ptr = strchr(attr, '_');
-		if (find_channel_modifier(ptr + 1, &len) != IIO_NO_MOD)
+		if (ptr && find_channel_modifier(ptr + 1, &len) != IIO_NO_MOD)
 			ptr += len + 1;
-	} else if (!ptr) {
+	}
+
+	if (!ptr) {
 		/*
-		 * Attribute is 'pwmX' without underscore: the attribute name
-		 * is our channel ID.
+		 * Attribute is 'pwmX' without underscore, or channel prefix
+		 * without attribute name (e.g. "in_voltage0"): the remaining
+		 * name is our channel ID.
 		 */
 		return iio_strdup(attr);
 	}
@@ -939,13 +946,76 @@ static int handle_scan_element_attr(struct iio_channel *chn, const char *name, c
 	return 0;
 }
 
+static int set_channel_parent_prefix(struct iio_channel *chn, const char *prefix)
+{
+	struct iio_channel_pdata *pdata = iio_channel_get_pdata(chn);
+	char *new_prefix;
+
+	new_prefix = iio_strdup(prefix);
+	if (!new_prefix)
+		return -ENOMEM;
+
+	if (!pdata) {
+		pdata = zalloc(sizeof(*pdata));
+		if (!pdata) {
+			free(new_prefix);
+			return -ENOMEM;
+		}
+		iio_channel_set_pdata(chn, pdata);
+	}
+
+	free(pdata->parent_prefix);
+	pdata->parent_prefix = new_prefix;
+
+	return 0;
+}
+
+/* The parent is described by its sysfs name prefix, which may contain a
+ * modifier and an extended name, e.g. "in_accel_x" or "in_voltage0_supply".
+ * It is parsed like the attribute names are when creating the channels. */
+static void resolve_channel_parents(struct iio_device *dev)
+{
+	struct iio_channel_pdata *pdata;
+	struct iio_channel *chn, *parent;
+	const char *prefix;
+	unsigned int i, j;
+	bool output;
+	char *id;
+
+	for (i = 0; i < dev->nb_channels; i++) {
+		chn = dev->channels[i];
+		pdata = iio_channel_get_pdata(chn);
+		if (!pdata || !pdata->parent_prefix)
+			continue;
+
+		parent = NULL;
+		prefix = pdata->parent_prefix;
+		output = !strncmp(prefix, "out_", 4);
+		id = output || !strncmp(prefix, "in_", 3) ? get_channel_id(dev, prefix) : NULL;
+
+		for (j = 0; id && !parent && j < dev->nb_channels; j++) {
+			if (dev->channels[j]->is_output == output &&
+					!strcmp(dev->channels[j]->id, id))
+				parent = dev->channels[j];
+		}
+
+		if (!parent || iio_channel_set_parent(chn, parent))
+			chn_warn(chn, "Unable to find parent channel \'%s\'\n",
+					pdata->parent_prefix);
+
+		free(id);
+		free(pdata->parent_prefix);
+		pdata->parent_prefix = NULL;
+	}
+}
+
 static int add_attr_to_channel(struct iio_channel *chn, const char *name, const char *path)
 {
 	union iio_pointer p = {
 		.chn = chn,
 	};
 	int ret;
-	size_t lbl_len = strlen("_label");
+	size_t lbl_len = strlen("_label"), parent_len = strlen("_parent");
 	char label[512];
 	const char *dev_id;
 
@@ -959,6 +1029,17 @@ static int add_attr_to_channel(struct iio_channel *chn, const char *name, const 
 			chn_dbg(chn, "Unable to read channel label: %s (%d)\n", strerror(-ret),
 					-ret);
 
+		return 0;
+	}
+
+	if (strlen(name) >= parent_len && !strcmp(name + strlen(name) - parent_len, "_parent")) {
+		dev_id = iio_device_get_id(iio_channel_get_device(chn));
+		ret = local_do_read_dev_attr(
+				dev_id, 0, name, label, sizeof(label), IIO_ATTR_TYPE_CHANNEL);
+		if (ret > 0 && label[0])
+			return set_channel_parent_prefix(chn, label);
+
+		chn_dbg(chn, "Unable to read channel parent: %s (%d)\n", strerror(-ret), -ret);
 		return 0;
 	}
 
@@ -1542,6 +1623,8 @@ static int create_device(void *d, const char *path)
 		if (ret < 0)
 			return ret;
 	}
+
+	resolve_channel_parents(dev);
 
 	ret = detect_and_move_global_attrs(dev);
 	if (ret < 0)
