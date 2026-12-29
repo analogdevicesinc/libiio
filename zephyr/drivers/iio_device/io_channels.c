@@ -15,7 +15,7 @@
 LOG_MODULE_REGISTER(libiio_iio_device_io_channels, CONFIG_LIBIIO_IIO_DEVICE_LOG_LEVEL);
 
 #define IIO_DEVICE_INT_REF_VOL_LEN 6 /* max voltage is 65535 which is 5 digits + null terminator */
-#define IIO_DEVICE_SCALE_LEN 13 /* max scale is 65535.000000 + null terminator */
+#define IIO_DEVICE_SCALE_LEN 13 /* room for 65535.000000 and the terminator */
 #define IIO_DEVICE_GAIN_LEN 4 /* max gain is 128 which is 3 digits + null terminator */
 #define IIO_DEVICE_PROCESS_LEN 12 /* process is int type so it needs 11 digits + null terminator */
 #define IIO_DEVICE_REF_LEN 11 /* max reference is External0 so it needs 10 digits + null terminator */
@@ -284,15 +284,40 @@ static int iio_device_io_channels_read_channel_raw(const struct device *dev,
 	return snprintk(dst, len, "%u", tmp_buf) + 1;
 }
 
+/* Both scale and process must describe the settings accepted by adc_channel_setup(). */
+static int adc_conversion_params(const struct adc_dt_spec *channel,
+		const struct iio_device_io_channels_channel_adc_overrides *adc,
+		uint16_t *vref_mv, uint8_t *resolution)
+{
+	int ret;
+
+	if (!channel->resolution) {
+		return -EINVAL;
+	}
+
+	*resolution = channel->resolution - adc->differential;
+	ret = adc_ref_get(channel->dev, adc->reference, vref_mv);
+	if (ret == -ENOTSUP || ret == -ENODATA) {
+		/* The devicetree voltage is valid only for the original reference. */
+		if (adc->reference == channel->channel_cfg.reference && channel->vref_mv) {
+			*vref_mv = channel->vref_mv;
+			return 0;
+		}
+	}
+
+	return ret;
+}
+
 static int iio_device_io_channels_read_channel_scale(const struct device *dev,
 		int index, char *dst, size_t len)
 {
 	const struct iio_device_io_channels_config *config = dev->config;
-	uint64_t scale_nv;
-	uint16_t vref_mv;
+	const struct iio_device_io_channels_data *data = dev->data;
+	int64_t scale_nv;
 	uint8_t resolution;
 	uint32_t whole;
 	uint32_t frac;
+	int ret;
 
 	if (len < IIO_DEVICE_SCALE_LEN) {
 		LOG_ERR("Buffer size %u is too small for scale value, need %u",
@@ -302,22 +327,38 @@ static int iio_device_io_channels_read_channel_scale(const struct device *dev,
 
 	if (config->channels[index].type == IO_CHANNEL_TYPE_ADC) {
 		const struct adc_dt_spec *channel = &config->channels[index].adc;
-		vref_mv = channel->vref_mv;
-		resolution = channel->resolution;
-		if (channel->channel_cfg_dt_node_exists && channel->channel_cfg.differential) {
-			resolution -= 1;
+		const struct iio_device_io_channels_channel_adc_overrides *adc =
+			&data->overrides[index].adc;
+		uint16_t vref_mv;
+
+		ret = adc_conversion_params(channel, adc, &vref_mv, &resolution);
+		if (ret < 0) {
+			return ret;
+		}
+
+		/* Apply inverse gain in nanovolts before truncating to nV/LSB. */
+		scale_nv = (int64_t)vref_mv * 1000000;
+		ret = adc_gain_invert_64(adc->gain, &scale_nv);
+		if (ret < 0) {
+			return ret;
 		}
 	} else {
 		const struct dac_dt_spec *channel = &config->channels[index].dac;
-		vref_mv = channel->vref_mv;
+
+		scale_nv = (int64_t)channel->vref_mv * 1000000;
 		resolution = channel->channel_cfg.resolution;
 	}
 
-	scale_nv = ((uint64_t)vref_mv * 1000000u) >> resolution; /* nV/LSB */
+	scale_nv >>= resolution;
 	whole = scale_nv / 1000000u;
 	frac = scale_nv % 1000000u;
 
-	return snprintk(dst, len, "%u.%06u", whole, frac) + 1;
+	ret = snprintk(dst, len, "%u.%06u", whole, frac);
+	if (ret < 0) {
+		return ret;
+	}
+
+	return (size_t)ret < len ? ret + 1 : -ENOMEM;
 }
 
 static int iio_device_io_channels_read_channel_gain(const struct device *dev,
@@ -486,21 +527,29 @@ static int iio_device_io_channels_int_ref_voltage_read(const struct device *dev,
 static int iio_device_io_channels_read_channel_process(const struct device *dev,
 		int index, char *dst, size_t len)
 {
-	struct iio_device_io_channels_data *data = dev->data;
+	const struct iio_device_io_channels_data *data = dev->data;
 	const struct iio_device_io_channels_config *config = dev->config;
 	const struct adc_dt_spec *channel = &config->channels[index].adc;
-	uint32_t tmp_buf = 0;
+	const struct iio_device_io_channels_channel_adc_overrides *adc =
+		&data->overrides[index].adc;
+	int32_t tmp_buf = 0;
 	struct adc_sequence sequence = {
 		.buffer = &tmp_buf,
 		.buffer_size = sizeof(tmp_buf),
 	};
-	uint8_t resolution = channel->resolution;
+	uint16_t vref_mv;
+	uint8_t resolution;
 	int ret;
 
 	if (len < IIO_DEVICE_PROCESS_LEN) {
 		LOG_ERR("Buffer size %u is too small for process value, need %u",
 			len, IIO_DEVICE_PROCESS_LEN);
 		return -ENOMEM;
+	}
+
+	ret = adc_conversion_params(channel, adc, &vref_mv, &resolution);
+	if (ret < 0) {
+		return ret;
 	}
 
 	ret = adc_sequence_init_dt(channel, &sequence);
@@ -515,12 +564,7 @@ static int iio_device_io_channels_read_channel_process(const struct device *dev,
 		return ret;
 	}
 
-	if (data->overrides[index].adc.differential) {
-		resolution -= 1;
-	}
-
-	ret = adc_raw_to_millivolts(channel->vref_mv, data->overrides[index].adc.gain, resolution,
-					&tmp_buf);
+	ret = adc_raw_to_millivolts(vref_mv, adc->gain, resolution, &tmp_buf);
 	if (ret < 0) {
 		LOG_ERR("Error converting raw to millivolts");
 		return ret;
