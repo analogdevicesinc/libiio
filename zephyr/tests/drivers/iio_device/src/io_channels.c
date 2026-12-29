@@ -107,6 +107,43 @@ ZTEST(libiio_io_channels, test_adc_process_is_in_millivolts)
 	zassert_attr_equal("voltage0", "process", "1650");
 }
 
+ZTEST(libiio_io_channels, test_scale_uses_controller_reference)
+{
+	/* Channel 2 omits zephyr,vref-mv. The controller reports 3300 mV. */
+	zassert_attr_equal("voltage2", "scale", "0.805664");
+}
+
+ZTEST(libiio_io_channels, test_scale_follows_gain)
+{
+	zassert_ok(adc_emul_const_raw_value_set(ADC, 0, 2048));
+	zassert_true(write("voltage0", "gain", "2") >= 0);
+	zassert_attr_equal("voltage0", "process", "825");
+	zassert_attr_equal("voltage0", "scale", "0.402832");
+
+	zassert_true(write("voltage0", "gain", "1/2") >= 0);
+	zassert_attr_equal("voltage0", "process", "3300");
+	zassert_attr_equal("voltage0", "scale", "1.611328");
+}
+
+ZTEST(libiio_io_channels, test_scale_follows_differential)
+{
+	zassert_true(write("voltage0", "differential", "1") >= 0);
+	zassert_attr_equal("voltage0", "scale", "1.611328");
+	zassert_true(write("voltage0", "differential", "0") >= 0);
+	zassert_attr_equal("voltage0", "scale", "0.805664");
+}
+
+ZTEST(libiio_io_channels, test_conversion_follows_reference)
+{
+	zassert_ok(adc_emul_const_raw_value_set(ADC, 0, 2048));
+	zassert_true(write("voltage0", "reference", "External1") >= 0);
+	zassert_attr_equal("voltage0", "process", "2500");
+	zassert_attr_equal("voltage0", "scale", "1.220703");
+	zassert_true(write("voltage0", "reference", "Internal") >= 0);
+	zassert_attr_equal("voltage0", "process", "1650");
+	zassert_attr_equal("voltage0", "scale", "0.805664");
+}
+
 ZTEST(libiio_io_channels, test_gain_round_trips)
 {
 	zassert_attr_equal("voltage0", "gain", "1");
