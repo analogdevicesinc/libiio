@@ -30,9 +30,12 @@ fail() {
 	exit 1
 }
 
-# -L is a regex: match the api label only, not daqiri-loopback. A ctest that
-# selects nothing exits 0, so check the count up front and per run.
-count=$(cd "$build" && ctest -N -L '^api$' | sed -n 's/^Total Tests: //p')
+# -L is a regex: match the api label only, not daqiri-loopback. -LE drops the
+# tests labelled iiod-emu (attr_threads_ip_emu): they start their own emulator
+# on 30431, which with_emu.sh here already holds. A ctest that selects nothing
+# exits 0, so check the count up front and per run.
+count=$(cd "$build" && ctest -N -L '^api$' -LE '^iiod-emu$' |
+	sed -n 's/^Total Tests: //p')
 case $count in
 '' | 0 | *[!0-9]*) fail "no tests labelled api in $build" ;;
 esac
@@ -61,7 +64,8 @@ for xml in "$xmls"/*.xml; do
 		fail "buffer open check failed for $name via $uri"
 
 	(cd "$build" && "$here/with_emu.sh" "$xml" \
-		env TESTS_API_URI="$uri" ctest -L '^api$' -j1 --output-on-failure) >"$log" 2>&1
+		env TESTS_API_URI="$uri" ctest -L '^api$' -LE '^iiod-emu$' -j1 \
+			--output-on-failure) >"$log" 2>&1
 	rc=$?
 	cat "$log"
 
