@@ -12,6 +12,7 @@ set(API_TEST_TARGETS
     test_hwmon
     test_channel
     test_attr
+    test_attr_threads
     test_typed_attr
     test_buffer
     test_lowlevel)
@@ -68,6 +69,28 @@ if (WITH_EMU_BACKEND)
                            "emu;${xml_name}")
         endforeach ()
     endforeach ()
+endif ()
+
+# Concurrent binary-protocol attribute reads against iiod-emu
+if (WITH_IIOD_EMU AND WITH_NETWORK_BACKEND)
+    add_dependencies(test_attr_threads iiod-emu)
+    add_test(
+        NAME attr_threads_ip_emu
+        COMMAND
+            ${CMAKE_SOURCE_DIR}/tests/daqiri/with_emu.sh
+            ${CMAKE_SOURCE_DIR}/tests/resources/xmls/fmcomms2.xml
+            ${CMAKE_COMMAND} -E env TESTS_API_URI=ip:127.0.0.1
+            $<TARGET_FILE:test_attr_threads>)
+    set_tests_properties(
+        attr_threads_ip_emu
+        PROPERTIES LABELS
+                   "api;iiod-emu"
+                   ENVIRONMENT
+                   "IIOD_EMU=$<TARGET_FILE:iiod-emu>"
+                   RESOURCE_LOCK
+                   iiod-emu-30431
+                   TIMEOUT
+                   120)
 endif ()
 
 # Master test runner
